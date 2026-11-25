@@ -221,7 +221,7 @@ function renderOnboard() {
   app.innerHTML = `<div class="onboard-shell">${stepper()}
     <section class="setup-panel" aria-labelledby="setup-title"><p class="eyebrow">שלב ${state.step} מתוך ${steps.length}</p>
     <form id="setup-form">${content}<div class="actions">
-      <button class="primary" type="submit" ${state.step === 2 && !state.agreed.every(Boolean) ? 'disabled' : ''}>${state.step === 3 ? 'לבחירת הקלף הראשון' : 'להמשיך'}</button>
+      <button class="primary" type="submit" ${state.step === 2 && !state.agreed.every(Boolean) ? 'disabled' : ''}>${state.step === 3 ? 'למערכה הראשונה' : 'להמשיך'}</button>
       ${state.step > 1 ? button('חזרה', 'back', 'quiet-link') : ''}</div></form></section></div>`;
 }
 
@@ -558,7 +558,8 @@ function closeDialog(restoreFocus = true) {
 
 function begin() {
   state.screen = 'game';
-  draw();
+  state.phase = 'intro';
+  show('top');
 }
 
 function clearCard() {
