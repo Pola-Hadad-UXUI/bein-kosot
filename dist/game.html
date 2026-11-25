@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="משחק קלפים לשיחה זוגית על מסך אחד.">
+  <meta name="theme-color" content="#242124">
+  <title>בין כוסות</title>
+  <link rel="icon" href="assets/game/art/brand-mark.svg?v=2" type="image/svg+xml">
+  <link rel="stylesheet" href="game.css?v=3">
+  <script defer src="deck.js"></script>
+  <script defer src="starters.js"></script>
+  <script defer src="app.js?v=3"></script>
+</head>
+<body data-screen="onboard" data-onboarding-step="1">
+  <a class="skip-link" href="#app">דילוג לתוכן</a>
+  <header id="site-header" class="site-header"></header>
+  <main id="app" tabindex="-1">
+    <p class="loading-message">רגע אחד, המשחק עולה…</p>
+  </main>
+  <dialog id="app-dialog" class="app-dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="announcement" class="announcement" role="status" aria-live="polite"></div>
+  <noscript><p class="loading-message">כדי לפתוח את הקלפים יש להפעיל JavaScript בדפדפן.</p></noscript>
+</body>
+</html>
