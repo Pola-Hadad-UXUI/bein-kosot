@@ -1,6 +1,10 @@
 'use strict';
 
 const app = document.querySelector('#app');
+const launch = document.querySelector('#launch');
+const launchStart = launch.querySelector('.launch-start');
+const launchNew = launch.querySelector('.launch-new');
+const skipLink = document.querySelector('.skip-link');
 const header = document.querySelector('#site-header');
 const dialog = document.querySelector('#app-dialog');
 const announcement = document.querySelector('#announcement');
@@ -9,6 +13,8 @@ const chapters = deck.chapters;
 const depthAct = chapters.findIndex(chapter => chapter.isDeep);
 const storageKey = 'bein-kosot-table-v3';
 const gameName = 'בין כוסות';
+const defaultAddress = 'f';
+const defaultPace = 5;
 const steps = ['השמות ולשון הפנייה', 'הסכם המרחב', 'הקצב'];
 const addressModes = { f: 'נקבה', m: 'זכר', x: 'מעורב' };
 const chapterSymbols = ['new-view', 'roots', 'open-worlds', 'depth', 'compass'];
@@ -16,7 +22,7 @@ const imageMarks = { wave: '≈', tree: '♧', home: '⌂', mountain: '△' };
 
 function initialState() {
   return {
-    address: 'f', names: ['', ''], agreed: [false, false, false], pace: 5,
+    address: defaultAddress, names: ['', ''], agreed: [false, false, false], pace: defaultPace,
     screen: 'onboard', step: 1, act: 0, phase: 'intro', turn: 0,
     seen: [], completed: [], current: null, offered: [], count: 0, depth: null,
     soften: false, hint: null, hintOpen: false, selection: null, notes: [], picks: [], actProgress: {},
@@ -34,10 +40,10 @@ function restore() {
   } catch {
     // The game also works with storage disabled.
   }
-  return initialState();
+  return null;
 }
 
-let state = restore();
+let state = restore() ?? initialState();
 let railOpen = false;
 let dialogType = '';
 let noteDraft = '';
@@ -53,6 +59,40 @@ function persist() {
   } catch {
     // Keep an active game playable in private or constrained browser contexts.
   }
+}
+
+function updateLaunchActions() {
+  // Older releases stored a blank setup as soon as the game page opened.
+  const canResume = state.screen !== 'onboard' || state.step > 1 ||
+    state.address !== defaultAddress || state.names.some(name => name.trim()) ||
+    state.agreed.some(Boolean) || state.pace !== defaultPace;
+  launchStart.textContent = canResume ? 'להמשיך במשחק' : 'להתחיל יחד';
+  launchStart.disabled = false;
+  launchNew.hidden = !canResume;
+}
+
+function renderView(gameOpen, focus = false) {
+  launch.hidden = gameOpen;
+  skipLink.hidden = header.hidden = app.hidden = announcement.hidden = !gameOpen;
+  document.title = gameOpen ? gameName : `${gameName} · להכיר עוד קצת`;
+
+  if (gameOpen) {
+    show(focus ? 'top' : 'keep');
+    return;
+  }
+
+  document.body.dataset.screen = 'launch';
+  delete document.body.dataset.onboardingStep;
+  updateLaunchActions();
+  if (focus) {
+    window.scrollTo(0, 0);
+    launchStart.focus({ preventScroll: true });
+  }
+}
+
+function openGame() {
+  history.pushState({ gameOpen: true }, '');
+  renderView(true, true);
 }
 
 function escape(value = '') {
@@ -502,8 +542,9 @@ function renderDialog() {
       ${dialogActions(button('לעבור מערכה', 'jump', 'primary'))}`;
   } else if (dialogType === 'reset') {
     title = 'לפתוח ערב חדש?';
-    body = `<p>התחלה חדשה תנקה מהמכשיר את השמות, הבחירות והתובנות מהערב הקודם. אפשר להעתיק את הסיכום לפני כן.</p>
-      ${dialogActions(button('להתחיל ערב חדש', 'reset', 'primary'))}`;
+    const summaryTip = launch.hidden ? ' אפשר להעתיק את הסיכום לפני כן.' : '';
+    body = `<p>התחלה חדשה תנקה מהמכשיר את השמות, הבחירות והתובנות מהערב הקודם.${summaryTip}</p>
+      ${dialogActions(button('להתחיל ערב חדש', 'reset', 'primary'), button('חזרה', 'dismiss', 'secondary', 'autofocus'))}`;
   }
   dialog.innerHTML = `<div class="dialog-content"><h2 id="dialog-title">${title}</h2>${body}</div>`;
 }
@@ -663,6 +704,10 @@ async function copySummary() {
 }
 
 const actions = {
+  'open-game'() {
+    state = restore() ?? state;
+    openGame();
+  },
   advance() { state.step++; show('top'); },
   back() { if (state.step > 1) { state.step--; show('top'); } },
   rail(trigger) {
@@ -737,11 +782,13 @@ const actions = {
   finish,
   copy: copySummary,
   reset() {
-    const { address } = state;
-    state = { ...initialState(), address };
+    const fromLaunch = !launch.hidden;
+    state = { ...initialState(), address: fromLaunch ? defaultAddress : state.address };
+    railOpen = false;
     inlineDepthChoices = [false, false];
     closeDialog(false);
-    show('top');
+    if (fromLaunch) openGame();
+    else show('top');
   },
 };
 
@@ -834,4 +881,29 @@ app.addEventListener('keydown', event => {
   toggle.focus();
 });
 
-show();
+skipLink.addEventListener('click', event => {
+  event.preventDefault();
+  app.focus();
+});
+
+window.addEventListener('popstate', event => {
+  const gameOpen = event.state?.gameOpen === true;
+  if (gameOpen === launch.hidden) return;
+  closeDialog(false);
+  state = restore() ?? state;
+  renderView(gameOpen, true);
+});
+
+window.addEventListener('storage', event => {
+  if (!launch.hidden && (event.key === storageKey || event.key === null)) {
+    state = restore() ?? initialState();
+    updateLaunchActions();
+  }
+});
+
+const entryUrl = new URL(window.location.href);
+if (entryUrl.searchParams.get('play') === '1') {
+  entryUrl.searchParams.delete('play');
+  history.replaceState({ gameOpen: true }, '', entryUrl);
+}
+renderView(history.state?.gameOpen === true);

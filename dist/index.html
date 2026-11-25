@@ -2,13 +2,40 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#242124">
   <meta name="description" content="בין כוסות · משחק קלפים לשיחה זוגית על מסך אחד.">
-  <meta http-equiv="refresh" content="0; url=game.html">
-  <title>בין כוסות</title>
+  <title>בין כוסות · להכיר עוד קצת</title>
+  <link rel="icon" href="assets/game/art/brand-mark.svg?v=2" type="image/svg+xml">
+  <link rel="stylesheet" href="game.css?v=3">
+  <link rel="stylesheet" href="launch.css?v=3">
+  <script defer src="deck.js"></script>
+  <script defer src="starters.js"></script>
+  <script defer src="app.js?v=4"></script>
 </head>
-<body>
-  <a href="game.html">לפתוח את המשחק</a>
+<body data-screen="launch">
+  <main id="launch" class="launch" aria-labelledby="launch-title">
+    <div class="launch-copy">
+      <p class="launch-brand">בין כוסות</p>
+      <h1 id="launch-title">להכיר עוד קצת</h1>
+      <p class="launch-description">משחק קלפים לשיחה זוגית על מסך אחד. בוחרים קלף, עונים בתור ומחליטים יחד אם להעמיק.</p>
+      <div class="launch-actions">
+        <button class="launch-start" type="button" data-action="open-game" disabled>להתחיל יחד</button>
+        <button class="launch-new" type="button" data-action="reset-ask" hidden>להתחיל משחק חדש</button>
+      </div>
+      <noscript><p class="launch-description">כדי לפתוח את הקלפים יש להפעיל JavaScript בדפדפן.</p></noscript>
+    </div>
+    <div class="lead-art" aria-hidden="true">
+      <div class="art-pair">
+        <img src="assets/texture/two-reds.svg" width="1254" height="1254" alt="" fetchpriority="high">
+        <img class="art-grain" src="assets/texture/two-reds-grain.webp" width="1254" height="1254" alt="">
+      </div>
+    </div>
+  </main>
+  <a class="skip-link" href="#app" hidden>דילוג לתוכן</a>
+  <header id="site-header" class="site-header" hidden></header>
+  <main id="app" tabindex="-1" hidden></main>
+  <dialog id="app-dialog" class="app-dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="announcement" class="announcement" role="status" aria-live="polite" hidden></div>
 </body>
 </html>
