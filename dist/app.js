@@ -81,6 +81,7 @@ function renderView(gameOpen, focus = false) {
     return;
   }
 
+  inlineDepthChoices = [false, false];
   document.body.dataset.screen = 'launch';
   delete document.body.dataset.onboardingStep;
   updateLaunchActions();
@@ -365,16 +366,24 @@ function depthChoiceFields(choices, attribute, label) {
   </label>`).join('');
 }
 
+function inlineDepthStatus() {
+  const count = inlineDepthChoices.filter(Boolean).length;
+  return ['נדרשות שתי הסכמות כדי לעבור.', 'התקבלה הסכמה אחת. אפשר להישאר עם הקלף הזה.', 'יש הסכמה משני הצדדים.'][count];
+}
+
 function inlineDepthMarkup(chapter) {
   if (chapter.isDeep || depthAct < 0 || chapters[depthAct].cards.every(card => state.seen.includes(card.id))) return '';
   const agreed = inlineDepthChoices.every(Boolean);
   return `<section class="inline-depth" aria-labelledby="inline-depth-title">
     <h2 id="inline-depth-title">לשקול שאלה עמוקה יותר</h2>
-    <p>${t('ממשיכות כששתיכן מסכימות.', 'ממשיכים כששניכם מסכימים.', 'ממשיכים רק כששני הצדדים מסכימים.')}</p>
+    <p>כל צד מסמן בנפרד אם מתאים לו להעמיק.</p>
     <fieldset class="inline-depth-choices"><legend class="sr-only">הסכמה נפרדת להעמקה</legend>
       ${depthChoiceFields(inlineDepthChoices, 'data-inline-depth-choice', t('מוכנה להעמיק', 'מוכן להעמיק', 'מתאים לי להעמיק'))}
     </fieldset>
-    ${button('לשכבת העומק', 'inline-depth-full', 'primary', agreed ? '' : 'hidden disabled')}
+    <div class="inline-depth-footer">
+      <p id="inline-depth-status" role="status">${inlineDepthStatus()}</p>
+      ${button('לשכבת העומק', 'inline-depth-full', 'secondary', `aria-describedby="inline-depth-status" ${agreed ? '' : 'disabled'}`)}
+    </div>
   </section>`;
 }
 
@@ -865,10 +874,9 @@ document.addEventListener('change', event => {
   }
   if (field.matches('[data-inline-depth-choice]')) {
     inlineDepthChoices[Number(field.dataset.inlineDepthChoice)] = field.checked;
-    const ready = inlineDepthChoices.every(Boolean);
     const confirm = app.querySelector('[data-action="inline-depth-full"]');
-    confirm.disabled = !ready;
-    confirm.hidden = !ready;
+    confirm.disabled = !inlineDepthChoices.every(Boolean);
+    app.querySelector('#inline-depth-status').textContent = inlineDepthStatus();
   }
   persist();
 });
