@@ -142,15 +142,6 @@ a { color: inherit; }
   gap: .65rem;
 }
 .header-tools { justify-content: flex-end; }
-.icon {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 auto;
-  inline-size: 1.15em;
-  block-size: 1.15em;
-}
-.icon img { inline-size: 100%; block-size: 100%; object-fit: contain; }
-
 .primary, .secondary, .ghost, .quiet-link, .chip {
   min-block-size: 44px;
   min-inline-size: 44px;
@@ -529,6 +520,22 @@ button.rail-action:hover { background: var(--accent-wash); color: var(--accent);
 .stage-actions { justify-content: flex-start; }
 .widget { display: grid; gap: .7rem; }
 .widget-options { display: flex; flex-wrap: wrap; gap: .45rem; }
+.imagery .widget-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.imagery .widget-options .chip {
+  justify-content: start;
+  min-block-size: 48px;
+  min-inline-size: 0;
+  gap: 8px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  text-align: start;
+}
+.imagery .widget-options .chip span { min-inline-size: 0; overflow-wrap: anywhere; }
+.imagery-icon { flex: none; inline-size: 24px; block-size: 24px; }
 .widget > .chip { justify-self: start; }
 .widget-response {
   display: grid;
@@ -612,6 +619,7 @@ button.rail-action:hover { background: var(--accent-wash); color: var(--accent);
 }
 .summary-sheet h2 { margin-block-end: .65rem; font-size: 1.8rem; line-height: 1.15; }
 .summary-sheet p { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.notes-list li { overflow-wrap: anywhere; }
 
 @media (max-width: 1130px) {
   .game-layout { grid-template-columns: minmax(174px, .8fr) minmax(0, 2.45fr) minmax(190px, .92fr); }
@@ -731,7 +739,6 @@ button.rail-action:hover { background: var(--accent-wash); color: var(--accent);
 .brand-name { font-size: 28px; font-weight: 780; }
 .brand-mark { inline-size: 28px; block-size: 28px; flex-basis: 28px; }
 .header-pause { min-inline-size: 154px; border-color: var(--control-rule); color: var(--text); }
-.header-pause .icon { display: none; }
 body[data-screen="game"] #app { padding-block-start: 25px; }
 
 .system-icon {
@@ -869,7 +876,7 @@ body[data-screen="game"] #app { padding-block-start: 25px; }
 }
 .card-top { justify-content: start; gap: 5px; color: var(--paper-text); font-size: 14px; font-weight: 560; }
 .card-top > span + span::before { content: "·"; margin-inline-end: 5px; }
-.card-top :is(.icon, .system-icon, .motif) { display: none; }
+.card-top :is(.system-icon, .motif) { display: none; }
 .card-content { margin-block: 5px 0; gap: 16px; }
 .card-title {
   font-size: clamp(30px, 3.34vw, 41px);
@@ -929,7 +936,7 @@ body[data-screen="game"] #app { padding-block-start: 25px; }
   .mobile-utilities { grid-column: 1 / -1; display: block; margin-block-start: 12px; }
   .mobile-utilities .rail-controls { display: flex; flex-wrap: wrap; }
   .mobile-tools button[data-action="rail"] { flex: 1 1 auto; border-color: var(--control-rule); color: var(--text); }
-  .mobile-tools button[data-action="rail"] .icon { display: none; }
+  .mobile-tools button[data-action="rail"][aria-expanded="true"] { background: var(--accent-wash); color: var(--accent); }
 }
 
 @media (max-width: 640px) {
@@ -985,4 +992,85 @@ body[data-screen="game"] #app { padding-block-start: 25px; }
   .site-header, #app { inline-size: calc(100% - 24px); }
   .card-back { min-block-size: 196px; gap: 12px; }
   .back-design { block-size: 110px; }
+}
+
+@media (min-width: 1200px) {
+  .imagery .widget-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 641px) and (max-width: 1366px) {
+  .game-layout {
+    --table-gap: clamp(12px, 1.65vw, 22px);
+    --table-context-height: 54px;
+    gap: var(--table-gap);
+  }
+  .game-rail, .hint-panel, .game-layout:has(.open-card) .hint-panel {
+    margin-block-start: calc(var(--table-context-height) + var(--table-gap));
+  }
+  .game-rail, .hint-panel { padding: 16px 12px; }
+  .rail-title { padding-inline: 0; }
+  .rail-title h2, .hint-heading h2 { font-size: 1.125rem; }
+  .chapter-list { margin-block: 12px 8px; }
+  .chapter-item { min-block-size: 48px; gap: 8px; padding-inline: 6px; }
+  .hint-panel { min-block-size: 0; }
+  .hint-empty { margin-block-start: 10px; font-size: .95rem; }
+  .hint-toggle { margin-block-start: 14px; padding-inline: 8px; }
+  .stage { gap: var(--table-gap); }
+  .stage-top { min-block-size: var(--table-context-height); }
+  .stage-context, .role-chip { font-size: .95rem; }
+  .open-card {
+    min-block-size: 0;
+    margin-block-start: 0;
+    gap: 12px;
+    padding: clamp(16px, 2.2vw, 26px);
+  }
+  .card-content { margin-block: 0; gap: 12px; }
+  .card-title { font-size: clamp(1.75rem, 3vw, 2.35rem); line-height: 1.2; }
+  .card-instruction { font-size: 1rem; line-height: 1.55; }
+  .stage-actions, .inline-depth-choices { column-gap: var(--table-gap); }
+}
+
+@media (min-width: 921px) and (max-width: 1366px) {
+  .game-layout {
+    grid-template-columns: clamp(154px, 17vw, 222px) minmax(0, 1fr) clamp(144px, 16vw, 208px);
+  }
+}
+
+@media (min-width: 641px) and (max-width: 920px) {
+  .game-layout { grid-template-columns: minmax(0, 1fr) clamp(164px, 24vw, 214px); }
+  .game-rail { margin-block-start: 0; }
+  .mobile-utilities { margin-block-start: 0; }
+}
+
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 641px) and (max-width: 1366px) {
+    .game-layout { grid-template-rows: repeat(4, auto) minmax(0, 1fr); }
+    .stage {
+      grid-column: 2;
+      grid-row: 1 / span 4;
+      grid-template-rows: subgrid;
+      align-self: stretch;
+    }
+    .game-rail { grid-column: 1; grid-row: 2 / -1; }
+    .hint-panel { grid-column: 3; grid-row: 2 / -1; }
+    .game-rail, .hint-panel, .game-layout:has(.open-card) .hint-panel { margin-block-start: 0; }
+  }
+
+  @media (min-width: 641px) and (max-width: 920px) {
+    .game-layout {
+      --table-context-row: 2;
+      --table-card-row: 3;
+      grid-template-rows: repeat(5, auto) minmax(0, 1fr) auto;
+    }
+    .game-layout:has(> .game-rail[data-open="true"]) {
+      --table-context-row: 3;
+      --table-card-row: 4;
+      grid-template-rows: repeat(6, auto) minmax(0, 1fr) auto;
+    }
+    .mobile-tools { grid-row: 1; }
+    .game-rail { grid-column: 1 / -1; grid-row: 2; }
+    .stage { grid-column: 1; grid-row: var(--table-context-row) / span 4; }
+    .hint-panel { grid-column: 2; grid-row: var(--table-card-row) / -2; }
+    .mobile-utilities { grid-row: -2; }
+  }
 }

@@ -18,7 +18,7 @@ const defaultPace = 5;
 const steps = ['השמות ולשון הפנייה', 'הסכם המרחב', 'הקצב'];
 const addressModes = { f: 'נקבה', m: 'זכר', x: 'מעורב' };
 const chapterSymbols = ['new-view', 'roots', 'open-worlds', 'depth', 'compass'];
-const imageMarks = { wave: '≈', tree: '♧', home: '⌂', mountain: '△' };
+const imageryIcons = new Set(['wave', 'tree', 'home', 'mountain']);
 
 function initialState() {
   return {
@@ -108,10 +108,6 @@ function cardText(text) {
   return escape(window.GAME_TEXT(text ?? '', state.address));
 }
 
-function icon(mark) {
-  return `<span class="icon" aria-hidden="true">${mark}</span>`;
-}
-
 function systemIcon(index) {
   return `<img class="system-icon" src="assets/game/icons/${chapterSymbols[index]}.svg" alt="" width="24" height="24">`;
 }
@@ -161,14 +157,14 @@ function renderHeader() {
     ${state.screen === 'onboard' ? '' : '<span class="brand-mark"><img src="assets/game/art/brand-mark.svg?v=2" alt="" width="30" height="30"></span>'}
     <strong class="brand-name">${gameName}</strong>
     </div>${state.screen === 'game' ? `<div class="header-tools">
-    ${button(`${icon('Ⅱ')}<span>רגע של שקט</span>`, 'pause', 'ghost header-pause')}</div>` : ''}`;
+    ${button('רגע של שקט', 'pause', 'ghost header-pause')}</div>` : ''}`;
 }
 
 function stepper() {
   return `<ol class="stepper" aria-label="שלבי הפתיחה">${steps.map((label, index) => {
     const number = index + 1;
     const status = number === state.step ? ' aria-current="step"' : number < state.step ? ' class="is-done"' : '';
-    return `<li${status}><span class="step-number" aria-hidden="true">${number < state.step ? '✓' : number}</span><span>${label}</span></li>`;
+    return `<li${status}><span class="step-number" aria-hidden="true">${number}</span><span>${label}${number < state.step ? '<span class="sr-only"> · הושלם</span>' : ''}</span></li>`;
   }).join('')}</ol>`;
 }
 
@@ -254,8 +250,8 @@ function mapMarkup() {
 
 function railControls() {
   return `<div class="rail-controls">
-      ${button(`${icon('א')}<span>לשון פנייה</span><small>${addressModes[state.address]}</small>`, 'language', 'rail-action')}
-      ${button(`${icon('◇')}<span>התובנות שלנו</span><small>${state.notes.length || ''}</small>`, 'notes', 'rail-action')}
+      ${button(`<span>לשון פנייה</span><small>${addressModes[state.address]}</small>`, 'language', 'rail-action')}
+      ${button(`<span>התובנות שלנו</span><small>${state.notes.length || ''}</small>`, 'notes', 'rail-action')}
       ${button('לסיים את הערב', 'finish-ask', 'quiet-link rail-finish')}
     </div>`;
 }
@@ -264,7 +260,7 @@ function renderGame() {
   const chapter = chapterAt();
   const card = cardAt();
   app.innerHTML = `<div class="game-layout">
-    <div class="mobile-tools">${button(`מפת המערכות <span class="map-indicator" aria-hidden="true">${railOpen ? '−' : '+'}</span>`, 'rail', 'ghost',
+    <div class="mobile-tools">${button('מפת המערכות', 'rail', 'ghost',
       `aria-expanded="${railOpen}" aria-controls="game-rail"`)}
       ${button(`לשון פנייה <small>${addressModes[state.address]}</small>`, 'language', 'ghost')}</div>
     <aside id="game-rail" class="game-rail" data-open="${railOpen}" aria-label="מפת המערכות והגדרות">${mapMarkup()}</aside>
@@ -400,9 +396,12 @@ function widgetMarkup(card) {
     card.kind === 'guess' ? card.options || card.guesses : null;
   if (!choices?.length) return '';
   return `<div class="widget ${escape(card.kind)}">
-    <div class="widget-options">${choices.map((option, index) =>
-      button(`${imageMarks[option.icon] ? icon(imageMarks[option.icon]) : ''}${cardText(optionLabel(option))}`,
-        'pick', 'chip', `data-index="${index}" aria-pressed="${state.selection?.value === index}"`)).join('')}</div>
+    <div class="widget-options">${choices.map((option, index) => {
+      const pictogram = imageryIcons.has(option.icon)
+        ? `<img class="imagery-icon" src="assets/game/icons/imagery/${option.icon}.svg" alt="" width="24" height="24">` : '';
+      return button(`${pictogram}<span>${cardText(optionLabel(option))}</span>`,
+        'pick', 'chip', `data-index="${index}" aria-pressed="${state.selection?.value === index}"`);
+    }).join('')}</div>
     <div id="widget-feedback">${selectionMarkup(card)}</div>
   </div>`;
 }
@@ -719,7 +718,6 @@ const actions = {
     railOpen = !railOpen;
     app.querySelector('#game-rail').dataset.open = String(railOpen);
     trigger.setAttribute('aria-expanded', String(railOpen));
-    trigger.querySelector('.map-indicator').textContent = railOpen ? '−' : '+';
   },
   language(trigger) { openDialog('language', trigger); },
   pause(trigger) { openDialog('pause', trigger); },
@@ -792,6 +790,9 @@ const actions = {
     state = { ...initialState(), address: fromLaunch ? defaultAddress : state.address };
     railOpen = false;
     inlineDepthChoices = [false, false];
+    clearTimeout(noticeTimer);
+    announcement.classList.remove('shown');
+    announcement.textContent = '';
     closeDialog(false);
     if (fromLaunch) openGame();
     else show('top');
