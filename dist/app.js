@@ -296,12 +296,16 @@ function stageMarkup(chapter, card) {
 
 function chapterIntro(chapter) {
   const deep = chapter.isDeep;
+  const depthApproved = deep && state.depth === 'full';
   return `<article class="chapter-intro"><p class="card-symbol">${systemIcon(state.act)}</p>
     <p class="eyebrow">${deep ? 'עומק בהסכמה' : 'פתיחת מערכה'}</p>
     <h1 tabindex="-1" data-focus>${cardText(chapter.title)}</h1><p>${cardText(chapter.description)}</p>
-    ${deep ? `<p>אפשר לבחור שאלות קלות יותר או לפתוח שאלות אישיות בהסכמה של שני הצדדים.</p>
-      <div class="actions depth-paths">${button('להמשיך בשאלות רכות', 'depth-soft')}
-      ${button('לבדוק אם מתאים להעמיק', 'depth-ask')}${button('למערכה הבאה', 'depth-pass', 'quiet-link')}</div>` :
+    ${deep ? `<p>${depthApproved ? 'שני הצדדים הסכימו להעמיק.' : 'אפשר לבחור שאלות קלות יותר או לפתוח שאלות אישיות בהסכמה של שני הצדדים.'}</p>
+      <div class="actions depth-paths">
+      ${depthApproved ? button('לבחירת קלף', 'draw', 'primary') : ''}
+      ${button('להמשיך בשאלות רכות', 'depth-soft')}
+      ${depthApproved ? '' : button('לבדוק אם מתאים להעמיק', 'depth-ask')}
+      ${button('למערכה הבאה', 'depth-pass', 'quiet-link')}</div>` :
     `<div class="actions">${button('לבחירת קלף', 'draw', 'primary')}</div>`}
     </article>`;
 }
@@ -374,7 +378,7 @@ function inlineDepthMarkup(chapter) {
     <fieldset class="inline-depth-choices"><legend class="sr-only">הסכמה נפרדת להעמקה</legend>
       ${depthChoiceFields(inlineDepthChoices, 'data-inline-depth-choice', t('מוכנה להעמיק', 'מוכן להעמיק', 'מתאים לי להעמיק'))}
     </fieldset>
-    ${button('לפתוח קלפי עומק', 'inline-depth-full', 'primary', agreed ? '' : 'hidden disabled')}
+    ${button('לשכבת העומק', 'inline-depth-full', 'primary', agreed ? '' : 'hidden disabled')}
   </section>`;
 }
 
@@ -745,7 +749,8 @@ const actions = {
     if (state.phase !== 'card' || chapterAt().isDeep || !inlineDepthChoices.every(Boolean)) return;
     changeAct(depthAct, () => {
       state.depth = 'full';
-      draw();
+      state.phase = 'intro';
+      show('top');
     });
   },
   'depth-soft'() { closeDialog(false); state.depth = 'soft'; draw(); },
