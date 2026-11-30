@@ -1,0 +1,32 @@
+// Not a regression test: screenshots of every screen for a visual audit. Run with AUDIT=<dir>.
+const { test } = require('@playwright/test');
+const { tapAction, onboard, drawSpread } = require('./helpers');
+test.skip(!process.env.AUDIT, 'screenshots only on request');
+test('every screen', async ({ page }, info) => {
+  const shot = name => page.screenshot({ path: `${process.env.AUDIT}/${info.project.name}-${name}.png` });
+  await page.goto('/');
+  await tapAction(page, 'open-game');
+  await shot('01-names');
+  await page.locator('[data-name-index="0"]').fill('דנה');
+  await page.locator('[data-name-index="1"]').fill('רוני');
+  await page.locator('#setup-form button[type=submit]').tap();
+  await shot('02-agreement');
+  for (let i = 0; i < 3; i++) await page.locator(`[data-agreement="${i}"]`).check();
+  await page.locator('#setup-form button[type=submit]').tap();
+  await page.locator('#setup-form button[type=submit]').tap();
+  await shot('03-gate');
+  await drawSpread(page);
+  await shot('04-draw');
+  await page.locator('button[data-action="reveal"][data-id="c1_s1"]').tap();
+  await page.locator('#spectrum').fill('80');
+  await tapAction(page, 'complete');
+  await page.waitForTimeout(450);
+  await page.locator('button[data-action="reveal"]:visible').first().tap();
+  await page.waitForTimeout(200);
+  await shot('05-card-2');
+  await tapAction(page, 'finish-ask');
+  await shot('06-finish-dialog');
+  await tapAction(page, 'finish');
+  await page.waitForTimeout(200);
+  await shot('07-summary');
+});
