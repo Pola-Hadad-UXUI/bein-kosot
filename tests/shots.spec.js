@@ -3,6 +3,7 @@ const { test } = require('@playwright/test');
 test.skip(!process.env.SHOTS, 'screenshots only on request');
 test('landscape card screenshots', async ({ page }, info) => {
   await page.goto('/');
+  await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-launch.png` });
   await page.locator('[data-action="open-game"]').tap();
   await page.locator('[data-name-index="0"]').fill('דנה');
   await page.locator('[data-name-index="1"]').fill('רוני');

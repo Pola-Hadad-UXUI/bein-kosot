@@ -12,9 +12,21 @@
 }
 
 .launch .launch-brand {
+  /* Stacked lockup from brand book sheet 05ג: mark above name, clear space of half the mark. */
+  --mark: 56px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--mark) * .15);
+  margin-block-end: calc(var(--mark) / 2 - 8px);
   font-size: 1.125rem;
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.2;
+}
+
+.launch .launch-mark {
+  inline-size: var(--mark);
+  block-size: var(--mark);
 }
 
 .launch h1 {
@@ -61,8 +73,10 @@
   font-size: 1.2rem;
 }
 
-.launch .launch-start:hover {
-  background: var(--accent-strong);
+@media (hover: hover) {
+  .launch .launch-start:hover {
+    background: var(--accent-strong);
+  }
 }
 
 .launch .launch-new {
@@ -76,8 +90,10 @@
   text-underline-offset: .2em;
 }
 
-.launch .launch-new:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .launch .launch-new:hover {
+    color: var(--text);
+  }
 }
 
 .launch .lead-art {
@@ -122,6 +138,8 @@
   }
 
   .launch .launch-brand {
+    --mark: 72px;
+    margin-block-end: calc(var(--mark) / 2 - 12px);
     font-size: 1.375rem;
   }
 

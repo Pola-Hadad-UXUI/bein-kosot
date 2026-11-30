@@ -54,12 +54,17 @@ let noticeTimer;
 let returnFocus;
 // A second tap on "לבחירת קלף" or "סיימתי לדבר" lands on the card that replaces it.
 let revealReadyAt = 0;
+let storageWarned = false;
 
 function persist() {
   try {
     localStorage.setItem(storageKey, JSON.stringify({ version: 1, state }));
   } catch {
-    // Keep an active game playable in private or constrained browser contexts.
+    // Keep an active game playable in private or constrained browser contexts, and say so once.
+    if (!storageWarned && !app.hidden) {
+      storageWarned = true;
+      notify('השמירה לא זמינה כאן, ולכן ההתקדמות לא תישמר אחרי סגירה. אפשר להמשיך לשחק.', 6000);
+    }
   }
 }
 
@@ -77,6 +82,7 @@ function renderView(gameOpen, focus = false) {
   launch.hidden = gameOpen;
   skipLink.hidden = header.hidden = app.hidden = announcement.hidden = !gameOpen;
   document.title = gameOpen ? gameName : `${gameName} · להכיר עוד קצת`;
+  keepAwake(gameOpen);
 
   if (gameOpen) {
     show(focus ? 'top' : 'keep');
@@ -132,11 +138,32 @@ function roleName(role) {
   return t('מקשיבה', 'מקשיב', 'להקשיב');
 }
 
-function notify(message) {
+function notify(message, duration = 2400) {
   clearTimeout(noticeTimer);
   announcement.textContent = message;
   announcement.classList.add('shown');
-  noticeTimer = setTimeout(() => announcement.classList.remove('shown'), 2400);
+  noticeTimer = setTimeout(() => announcement.classList.remove('shown'), duration);
+}
+
+// Keep the iPad screen on during a game; a refusal is fine (the frame or browser may not allow it).
+let wakeLock = null;
+let wakeLockPending = false;
+async function keepAwake(on) {
+  try {
+    if (on && !wakeLock && !wakeLockPending && document.visibilityState === 'visible' && navigator.wakeLock) {
+      wakeLockPending = true;
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock) {
+      const lock = wakeLock;
+      wakeLock = null;
+      await lock.release();
+    }
+  } catch {
+    wakeLock = null;
+  } finally {
+    wakeLockPending = false;
+  }
 }
 
 function show(position = 'keep') {
@@ -398,10 +425,10 @@ function widgetMarkup(card) {
     const value = state.selection?.value ?? 50;
     return `<div class="widget spectrum"><label for="spectrum">אפשר לענות על הסקאלה</label>
       <input id="spectrum" type="range" min="0" max="100" step="1" value="${value}" dir="ltr"
-        aria-describedby="spectrum-start spectrum-end">
+        aria-describedby="spectrum-start spectrum-end" aria-valuetext="${escape(spectrumText(card, value))}">
       <div class="spectrum-labels" dir="ltr"><span dir="rtl" id="spectrum-start">${cardText(card.leftLabel)}</span><span dir="rtl" id="spectrum-end">${cardText(card.rightLabel)}</span></div>
       ${!state.selection ? button('זה המקום שלי כרגע', 'range-confirm', 'chip') : ''}
-      <div id="widget-feedback">${selectionMarkup(card)}</div></div>`;
+      <div id="widget-feedback" aria-live="polite">${selectionMarkup(card)}</div></div>`;
   }
   const choices = card.kind === 'imagery' ? card.images : card.kind === 'wordpick' ? card.words :
     card.kind === 'guess' ? card.options || card.guesses : null;
@@ -413,7 +440,7 @@ function widgetMarkup(card) {
       return button(`${pictogram}<span>${cardText(optionLabel(option))}</span>`,
         'pick', 'chip', `data-index="${index}" aria-pressed="${state.selection?.value === index}"`);
     }).join('')}</div>
-    <div id="widget-feedback">${selectionMarkup(card)}</div>
+    <div id="widget-feedback" aria-live="polite">${selectionMarkup(card)}</div>
   </div>`;
 }
 
@@ -429,10 +456,20 @@ function selectionDetail(card, value) {
   return {};
 }
 
+// VoiceOver reads the side of the scale instead of a bare number.
+function spectrumText(card, value) {
+  const first = card.responses?.[0]?.max ?? 33;
+  const middle = card.responses?.at(-2)?.max ?? 66;
+  const side = label => `נוטה לצד ״${window.GAME_TEXT(label ?? '', state.address)}״`;
+  if (value <= first) return side(card.leftLabel);
+  if (value > middle) return side(card.rightLabel);
+  return 'באמצע הסקאלה';
+}
+
 function selectionMarkup(card) {
-  if (!state.selection) return '<div aria-live="polite" class="widget-response" hidden></div>';
+  if (!state.selection) return '<div class="widget-response" hidden></div>';
   const detail = selectionDetail(card, state.selection.value);
-  return `<div class="widget-response" aria-live="polite"><p>${cardText(detail.text || detail.reply)}</p>
+  return `<div class="widget-response"><p>${cardText(detail.text || detail.reply)}</p>
     ${detail.followup ? `<p>${cardText(detail.followup)}</p>` : ''}</div>`;
 }
 
@@ -848,6 +885,7 @@ document.addEventListener('input', event => {
     dialog.querySelector('button[type="submit"]').disabled = !noteDraft.trim();
   }
   if (field.id === 'spectrum') {
+    field.setAttribute('aria-valuetext', spectrumText(cardAt(), Number(field.value)));
     setSelection(Number(field.value));
     app.querySelector('[data-action="range-confirm"]')?.remove();
   }
@@ -912,6 +950,8 @@ window.addEventListener('popstate', event => {
   state = restore() ?? state;
   renderView(gameOpen, true);
 });
+
+document.addEventListener('visibilitychange', () => keepAwake(!app.hidden));
 
 window.addEventListener('storage', event => {
   if (!launch.hidden && (event.key === storageKey || event.key === null)) {

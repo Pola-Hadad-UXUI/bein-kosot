@@ -1,40 +1,7 @@
 // Regression tests for the five must-fix items in docs/REVIEW-2026-11-30.md.
 const { test, expect } = require('@playwright/test');
 
-const KEY = 'bein-kosot-table-v3';
-const saved = page => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.state, KEY);
-
-async function tapAction(page, action, extra = '') {
-  await page.locator(`button[data-action="${action}"]${extra}:visible`).first().tap();
-}
-
-async function onboard(page) {
-  await tapAction(page, 'open-game');
-  await page.locator('[data-name-index="0"]').fill('דנה');
-  await page.locator('[data-name-index="1"]').fill('רוני');
-  await page.locator('#setup-form button[type=submit]').tap();
-  for (let i = 0; i < 3; i++) await page.locator(`[data-agreement="${i}"]`).check();
-  await page.locator('#setup-form button[type=submit]').tap();
-  await page.locator('input[name=pace][value="5"]').check();
-  await page.locator('#setup-form button[type=submit]').tap();
-}
-
-async function openCard(page, id) {
-  await tapAction(page, 'draw');
-  await page.waitForTimeout(400);
-  await tapAction(page, 'reveal', `[data-id="${id}"]`);
-  await expect(page.locator('.open-card')).toHaveCount(1);
-}
-
-async function doubleTap(page, locator) {
-  const box = await locator.boundingBox();
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
-  await page.touchscreen.tap(x, y);
-  await page.waitForTimeout(120);
-  await page.touchscreen.tap(x, y);
-  await page.waitForTimeout(100);
-}
+const { saved, tapAction, onboard, openCard, jumpToAct, giveConsent, doubleTap } = require('./helpers');
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -42,18 +9,20 @@ test.beforeEach(async ({ page }) => {
 
 test('1 · Heebo stays the font inside the Artifact skeleton', async ({ page }) => {
   // The Artifact tool puts this reset before the page's own styles.
-  await page.route('**/', async route => {
-    const response = await route.fetch();
-    const body = (await response.text()).replace('<head>', '<head><style>body{margin:0;font:14px system-ui}</style>');
-    await route.fulfill({ response, body });
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const reset = document.createElement('style');
+      reset.textContent = 'body{margin:0;font:14px system-ui}';
+      document.head.prepend(reset);
+    });
   });
   await page.goto('/');
-  const font = await page.evaluate(() => {
+  // Poll: under load the stylesheets can land a moment after the first read.
+  const font = () => page.evaluate(() => {
     const style = getComputedStyle(document.querySelector('.launch-description'));
-    return { family: style.fontFamily, body: getComputedStyle(document.body).fontSize };
+    return `${style.fontFamily.split(',')[0]} ${getComputedStyle(document.body).fontSize}`;
   });
-  expect(font.family).toContain('Heebo');
-  expect(font.body).toBe('16px');
+  await expect.poll(font).toBe('Heebo 16px');
 });
 
 test('2 · "סיימתי לדבר" is on screen on the scale card', async ({ page }) => {
@@ -85,25 +54,16 @@ test('3 · a double tap on "סיימתי לדבר" does not open the next card',
 test('4 · consent from a card keeps an open card in the depth act', async ({ page }) => {
   await onboard(page);
   await openCard(page, 'c1_s1');
-  await page.locator('[data-inline-depth-choice="0"]').tap();
-  await page.locator('[data-inline-depth-choice="1"]').tap();
+  await giveConsent(page, 0, 1);
   await tapAction(page, 'inline-depth-full');
-  await tapAction(page, 'draw');
-  await page.waitForTimeout(400);
-  await page.locator('button[data-action="reveal"]:visible').first().tap();
-  const depthCard = (await saved(page)).current;
+  const depthCard = await openCard(page);
   const depthAct = (await saved(page)).act;
   expect(depthCard).toBeTruthy();
 
-  // The act map is a side rail in landscape and a toggle in portrait.
-  const jumpToFirst = page.locator('button[data-action="jump-ask"][data-index="0"]:visible');
-  if (!(await jumpToFirst.count())) await tapAction(page, 'rail');
-  await tapAction(page, 'jump-ask', '[data-index="0"]');
-  await tapAction(page, 'jump');
+  await jumpToAct(page, 0);
   expect((await saved(page)).current).toBe('c1_s1');
 
-  await page.locator('[data-inline-depth-choice="0"]').tap();
-  await page.locator('[data-inline-depth-choice="1"]').tap();
+  await giveConsent(page, 0, 1);
   await tapAction(page, 'inline-depth-full');
   const state = await saved(page);
   expect(state.act).toBe(depthAct);
