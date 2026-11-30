@@ -36,11 +36,11 @@ const seedCard = (page, [, act, id, extra = {}]) => seedGame(page, { act, phase:
 
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
-// Visible elements that carry the primary style.
+// Visible elements that carry the primary style: the action color, or a primary that is disabled for now.
 const primaries = page => page.evaluate(action => [...document.querySelectorAll('body *')].filter(element => {
   if (!element.getClientRects().length) return false;
   const style = getComputedStyle(element);
-  return style.visibility !== 'hidden' && style.backgroundColor === action;
+  return style.visibility !== 'hidden' && (style.backgroundColor === action || element.matches('.primary'));
 }).map(element => element.textContent.trim()), ACTION);
 
 // Visible text set smaller than 14px or heavier than Bold 700.
@@ -203,7 +203,7 @@ const seedSummary = page => seedGame(page, {
 
 // Visible elements with the primary style inside the open dialog.
 const inDialog = page => page.evaluate(action => [...document.querySelectorAll('#app-dialog *')].filter(element =>
-  element.getClientRects().length && getComputedStyle(element).backgroundColor === action).length, ACTION);
+  element.getClientRects().length && (getComputedStyle(element).backgroundColor === action || element.matches('.primary'))).length, ACTION);
 
 // Opens each dialog from the table and runs a check on it. Escape closes it again.
 async function eachDialog(page, check) {
@@ -285,5 +285,101 @@ test.describe('phase 2 screens', () => {
     await expect(current).toHaveCount(1);
     await expect(current).toContainText('המערכה הנוכחית');
     await expect(page.locator('#game-rail .chapter-item[data-status="done"]')).toContainText('הסתיימה');
+  });
+});
+
+test.describe('brief 1.1', () => {
+  test('at 1024×768 the action row is anchored: the same place on every card type', async ({ page }, info) => {
+    test.skip(info.project.name !== 'ipad-landscape', 'a short landscape rule');
+    await page.goto('/');
+    const tops = [];
+    for (const card of CARDS) {
+      await seedCard(page, card);
+      const row = await page.locator('.stage-actions').boundingBox();
+      const primary = await page.locator('button[data-action="complete"]').boundingBox();
+      expect(Math.abs(row.y - 680), `${card[0]} row top`).toBeLessThanOrEqual(4);
+      expect(Math.abs(row.height - 88), `${card[0]} row height`).toBeLessThanOrEqual(2);
+      tops.push(primary.y);
+    }
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
+  });
+
+  test('answer tiles: an equal grid of 3 for words and guesses, 2 for images', async ({ page }) => {
+    await page.goto('/');
+    const columns = () => page.locator('.widget-options').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
+    for (const [card, expected] of [[CARDS[2], 3], [CARDS[3], 3], [CARDS[4], 2]]) {
+      await seedCard(page, card);
+      expect(await columns(), card[0]).toBe(expected);
+      const tile = page.locator('.widget-options [data-action="pick"]').first();
+      const style = await tile.evaluate(element => ({ background: getComputedStyle(element).backgroundColor, border: getComputedStyle(element).borderTopWidth }));
+      expect(style, card[0]).toEqual({ background: 'rgb(240, 226, 207)', border: '0px' });
+      expect((await tile.boundingBox()).height, card[0]).toBeGreaterThanOrEqual(48);
+      await tile.tap();
+      await expect(tile, card[0]).toHaveAttribute('aria-pressed', 'true');
+      await expect(tile, card[0]).toHaveCSS('background-color', 'rgb(36, 33, 36)');
+      await expect(page.locator('.open-card #widget-feedback .widget-response p').first()).toBeVisible();
+    }
+  });
+
+  test('act symbols are 24px, other acts at 45%', async ({ page }) => {
+    await page.goto('/');
+    await seedCard(page, CARDS[4]);
+    const symbols = await page.locator('#site-header .act-symbol').evaluateAll(images => images.map(image => ({
+      size: image.clientWidth, current: image.classList.contains('is-current'), opacity: getComputedStyle(image).opacity })));
+    expect(symbols).toHaveLength(5);
+    for (const symbol of symbols) {
+      expect(symbol.size).toBe(24);
+      expect(symbol.opacity).toBe(symbol.current ? '1' : '0.45');
+    }
+    const meta = await page.locator('.card-top .system-icon').boundingBox();
+    expect(meta.width).toBe(24);
+  });
+
+  test('the header images are not rebuilt when the turn changes', async ({ page }) => {
+    await page.goto('/');
+    await seedCard(page, CARDS[1]);
+    const symbol = await page.locator('#site-header .act-symbol.is-current').elementHandle();
+    await tapAction(page, 'turn');
+    expect(await symbol.evaluate(image => image.isConnected && image.complete && image.naturalWidth > 0)).toBe(true);
+    await expect(page.locator('link[rel="preload"][as="image"][href*="assets/game/icons/"]')).toHaveCount(5);
+  });
+
+  test('card backs carry the type under the cue', async ({ page }) => {
+    await page.goto('/');
+    await seedGame(page, {});
+    await drawSpread(page);
+    const captions = page.locator('.card-back .back-label:visible');
+    await expect(captions).toHaveCount(2);
+    for (const text of await captions.allTextContents()) expect(['שאלה לשיחה', 'בחירה על המסך', 'ניחוש']).toContain(text);
+  });
+
+  test('a disabled primary is quiet, not faded', async ({ page }) => {
+    await page.goto('/');
+    await seedOnboard(page, 2);
+    const submit = page.locator('#setup-form button[type=submit]');
+    await expect(submit).toBeDisabled();
+    expect(await submit.evaluate(element => [getComputedStyle(element).opacity, getComputedStyle(element).backgroundColor]))
+      .toEqual(['1', 'rgba(250, 242, 230, 0.12)']);
+  });
+
+  test('the header shows the mark on the opening steps too', async ({ page }) => {
+    await page.goto('/');
+    await seedOnboard(page, 1);
+    await expect(page.locator('#site-header .brand-mark img')).toBeVisible();
+  });
+
+  test('opening the map puts focus on its heading', async ({ page }) => {
+    await page.goto('/');
+    await seedCard(page, CARDS[0]);
+    await tapAction(page, 'rail');
+    await expect(page.locator('#rail-heading')).toBeFocused();
+  });
+
+  test('on the summary the primary sits above the fold and the privacy note follows it', async ({ page }) => {
+    await page.goto('/');
+    await seedSummary(page);
+    const primary = await page.locator('button[data-action="copy"]').boundingBox();
+    expect(primary.y + primary.height).toBeLessThanOrEqual(page.viewportSize().height);
+    await expect(page.locator('.summary-panel > .actions + .privacy-note')).toHaveCount(1);
   });
 });
