@@ -1,6 +1,6 @@
 # בין כוסות · הנחיות לסוכנים
 
-קראו את [docs/HANDOFF.md](docs/HANDOFF.md) לפני כל שינוי, ואת [docs/IPAD-PLAN.md](docs/IPAD-PLAN.md) לגבי העבודה הנוכחית.
+קראו את [docs/HANDOFF.md](docs/HANDOFF.md) לפני כל שינוי, ואת [docs/IPAD-PLAN.md](docs/IPAD-PLAN.md) ו־[docs/QA-PLAN.md](docs/QA-PLAN.md) לגבי העבודה הנוכחית.
 
 ## ספר המותג הוא קובץ העבודה היחיד לעיצוב
 
