@@ -123,8 +123,15 @@ function systemIcon(index) {
   return `<img class="system-icon" src="assets/game/icons/${chapterSymbols[index]}.svg" alt="" width="24" height="24">`;
 }
 
+const dialogOpeners = new Set(['pause', 'language', 'notes', 'note', 'finish-ask', 'jump-ask', 'reset-ask', 'depth-ask', 'mobile-hint']);
+
 function button(label, action, className = 'secondary', extra = '') {
-  return `<button class="${className}" type="button" data-action="${action}" ${extra}>${label}</button>`;
+  const popup = dialogOpeners.has(action) ? ' aria-haspopup="dialog"' : '';
+  return `<button class="${className}" type="button" data-action="${action}"${popup} ${extra}>${label}</button>`;
+}
+
+function nameFieldLabel(index) {
+  return t(['משתתפת א׳', 'משתתפת ב׳'][index], ['משתתף א׳', 'משתתף ב׳'][index], ['צד א׳', 'צד ב׳'][index]);
 }
 
 function nameFor(index) {
@@ -136,8 +143,8 @@ function nameFor(index) {
 }
 
 function roleName(role) {
-  if (role === 'speak') return t('מדברת', 'מדבר', 'לדבר');
-  return t('מקשיבה', 'מקשיב', 'להקשיב');
+  if (role === 'speak') return t('מדברת', 'מדבר', 'הדיבור אצל');
+  return t('מקשיבה', 'מקשיב', 'ההקשבה אצל');
 }
 
 function notify(message, duration = 2400) {
@@ -211,7 +218,7 @@ function stepper() {
 }
 
 function addressChoices(context = 'onboarding') {
-  const descriptive = { f: 'אתן', m: 'אתם', x: 'פנייה בניסוח ניטרלי' };
+  const descriptive = { f: 'אתן', m: 'אתם', x: 'ניסוח בלי מגדר' };
   return `<fieldset class="address-field"><legend>לשון הפנייה במשחק</legend><div class="choice-grid address-choices">
     ${Object.entries(addressModes).map(([mode, label]) => `<label class="choice">
       <input type="radio" name="address" value="${mode}" ${state.address === mode ? 'checked' : ''}>
@@ -228,21 +235,21 @@ function renderOnboard() {
   const agreements = [
     ['בלי לתקן ובלי לייעץ', t('כשאחת מדברת, השנייה מקשיבה. אפשר לשאול מתוך סקרנות.', 'כשאחד מדבר, השני מקשיב. אפשר לשאול מתוך סקרנות.', 'בכל תור יש מקום לדבר ומקום להקשיב. אפשר לשאול מתוך סקרנות.')],
     ['יש מקום לכל תשובה', 'גם למילה אחת, לשתיקה או לשינוי דעה באמצע.'],
-    ['מותר לדלג בלי הסבר', 'אפשר לבחור קלף אחר, לקחת רגע או לסיים בכל שלב.'],
+    ['מותר לדלג בלי להסביר', 'אפשר לבחור קלף אחר, לקחת רגע או לסיים בכל שלב.'],
   ];
   let content;
   if (state.step === 1) {
     content = `
-      <h1 id="setup-title" tabindex="-1" data-focus>${t('עם מי הערב הזה?', 'עם מי הערב הזה?', 'איך נעים להתחיל?')}</h1>
+      <h1 id="setup-title" tabindex="-1" data-focus>עם מי הערב הזה?</h1>
       <p class="lede">${t('אפשר להוסיף שמות או כינויים. הם יעזרו לכן לדעת של מי התור.', 'אפשר להוסיף שמות או כינויים. הם יעזרו לכם לדעת של מי התור.', 'אפשר להוסיף שמות או כינויים כדי שיהיה ברור של מי התור.')}</p>
-      <div class="name-grid">${state.names.map((name, index) => `<label>שם ${index ? 'שני' : 'ראשון'} <small>אופציונלי</small>
+      <div class="name-grid">${state.names.map((name, index) => `<label><span><span class="name-label" data-index="${index}">${nameFieldLabel(index)}</span> <small>לא חובה</small></span>
         <input name="name-${index}" data-name-index="${index}" maxlength="36" dir="auto" autocomplete="off" placeholder="${index ? 'למשל נועה' : 'למשל רוני'}" value="${escape(name)}"></label>`).join('')}</div>
       ${addressChoices()}
       <p class="privacy-note">השמות נשמרים רק בדפדפן הזה. אפשר להשאיר את השדות ריקים.</p>`;
   } else if (state.step === 2) {
     content = `
       <h1 id="setup-title" tabindex="-1" data-focus>הסכם קטן לפני ${t('שמתחילות', 'שמתחילים', 'הקלף הראשון')}</h1>
-      <p class="lede">אפשר לקרוא בקול ולסמן יחד מה יעזור לשתף וגם להקשיב.</p>
+      <p class="lede">אפשר לקרוא יחד בקול ולסמן כל סעיף. כששלושתם מסומנים, אפשר להמשיך.</p>
       <div class="agreement-list">${agreements.map(([title, detail], index) => `<label class="agreement">
         <input type="checkbox" data-agreement="${index}" ${state.agreed[index] ? 'checked' : ''}><span><strong>${title}</strong><small>${detail}</small></span></label>`).join('')}</div>`;
   } else {
@@ -260,7 +267,7 @@ function renderOnboard() {
     <section class="setup-panel" aria-labelledby="setup-title"><p class="eyebrow">שלב ${state.step} מתוך ${steps.length}</p>
     <form id="setup-form">${content}<div class="actions">
       <button class="primary" type="submit" ${state.step === 2 && !state.agreed.every(Boolean) ? 'disabled' : ''}>${state.step === 3 ? 'למערכה הראשונה' : 'להמשיך'}</button>
-      ${state.step > 1 ? button('חזרה', 'back', 'quiet-link') : ''}</div></form></section></div>`;
+      ${state.step > 1 ? button('לחזור', 'back', 'quiet-link') : ''}</div></form></section></div>`;
 }
 
 function chapterAt(index = state.act) {
@@ -273,9 +280,16 @@ function cardAt() {
 
 function turnRoles() {
   return `<div class="turn-roles" role="group" aria-label="התפקידים בתור הזה">
-    <span class="role-chip role-speaker"><bdi>${escape(nameFor(state.turn))}</bdi> <small>${roleName('speak')}</small></span>
-    <span class="role-chip role-listener"><bdi>${escape(nameFor(1 - state.turn))}</bdi> <small>${roleName('listen')}</small></span>
+    <span class="role-chip role-speaker">${roleLine(state.turn, 'speak')}</span>
+    <span class="role-chip role-listener">${roleLine(1 - state.turn, 'listen')}</span>
   </div>`;
+}
+
+// "דנה מדברת", or in the mixed address "הדיבור אצל דנה".
+function roleLine(index, role) {
+  const name = `<bdi>${escape(nameFor(index))}</bdi>`;
+  const label = `<small>${roleName(role)}</small>`;
+  return state.address === 'x' ? `${label} ${name}` : `${name} ${label}`;
 }
 
 function mapMarkup() {
@@ -292,7 +306,7 @@ function mapMarkup() {
 
 function railControls() {
   return `<div class="rail-controls">
-      ${button(`<span>לשון פנייה</span><small>${addressModes[state.address]}</small>`, 'language', 'rail-action')}
+      ${button(`<span>לשון הפנייה</span><small>${addressModes[state.address]}</small>`, 'language', 'rail-action')}
       ${button(`<span>התובנות שלנו</span><small>${state.notes.length || ''}</small>`, 'notes', 'rail-action')}
       ${button('לסיים את הערב', 'finish-ask', 'quiet-link rail-finish')}
     </div>`;
@@ -341,7 +355,7 @@ function chapterIntro(chapter) {
   return `<article class="chapter-intro"><p class="card-symbol">${systemIcon(state.act)}</p>
     <p class="eyebrow">${deep ? 'עומק בהסכמה' : 'פתיחת מערכה'}</p>
     <h1 tabindex="-1" data-focus>${cardText(chapter.title)}</h1><p>${cardText(chapter.description)}</p>
-    ${deep ? `<p>${depthApproved ? 'שני הצדדים הסכימו להעמיק.' : 'אפשר לבחור שאלות קלות יותר או לפתוח שאלות אישיות בהסכמה של שני הצדדים.'}</p>
+    ${deep ? `<p>${depthApproved ? 'שני הצדדים הסכימו להעמיק.' : 'אפשר להמשיך בשאלות רכות, או לפתוח שאלות עומק אם שני הצדדים מסכימים.'}</p>
       <div class="actions depth-paths">
       ${depthApproved ? button('לבחירת קלף', 'draw', 'primary') : ''}
       ${button('להמשיך בשאלות רכות', 'depth-soft', depthApproved ? 'quiet-link' : 'primary')}
@@ -355,7 +369,7 @@ function drawMarkup(chapter) {
   const offer = state.offered.map(id => chapter.cards.find(card => card.id === id)).filter(Boolean);
   return `<article class="draw-area"><h1 tabindex="-1" data-focus>${offer.length === 1 ? 'נשאר קלף אחד במערכה' : 'איזה רמז מושך אותך?'}</h1>
     <p>${offer.length === 1 ? 'אפשר לפתוח אותו או להמשיך הלאה.' : 'כל רמז מסתיר שאלה אחרת. אפשר לבחור את מה שמסקרן כרגע.'}</p>
-    <div class="draw-grid">${offer.map(card => `<button class="card-back" type="button" data-action="reveal" data-id="${escape(card.id)}">
+    <div class="draw-grid">${offer.map(card => `<button class="card-back" type="button" data-action="reveal" data-id="${escape(card.id)}" aria-label="לפתוח: ${cardText(card.cue)} · ${drawLabel(card, chapter)}">
       <span class="back-design" aria-hidden="true"></span>
       <span class="back-cue">${cardText(card.cue)}</span><span class="back-label">${drawLabel(card, chapter)}</span></button>`).join('')}</div>
     ${button(state.act === chapters.length - 1 ? 'לסיכום הערב' : 'למערכה הבאה', 'next-act', 'quiet-link draw-next')}</article>`;
@@ -366,13 +380,13 @@ function drawLabel(card, chapter) {
   if (card.kind === 'relief') return 'רגע של אוויר';
   if (card.kind === 'guess') return 'ניחוש';
   if (['spectrum', 'imagery', 'wordpick'].includes(card.kind)) return 'בחירה על המסך';
-  return chapter.isDeep ? 'שיחה ברכות' : 'שאלה לשיחה';
+  return chapter.isDeep ? 'שאלה רכה' : 'שאלה לשיחה';
 }
 
 function checkpoint(chapter) {
   const more = chapter.cards.some(card => !state.seen.includes(card.id));
   const last = state.act === chapters.length - 1;
-  const title = more ? 'יש מקום לעוד קלף?' : 'המערכה הזו הגיעה לסופה';
+  const title = more ? 'יש מקום לעוד קלף?' : 'המערכה הזאת הגיעה לסופה';
   return `<article class="chapter-intro checkpoint"><p class="card-symbol">${systemIcon(state.act)}</p>
     <h1 tabindex="-1" data-focus>${title}</h1>
     <p>${more ? 'אפשר לעצור כאן עם מה שכבר עלה, או להישאר לעוד שאלה אחת.' : 'אפשר לקחת רגע לפני שממשיכים.'}</p>
@@ -392,7 +406,7 @@ function openCard(chapter, card) {
     <h1 class="card-title" tabindex="-1" data-focus>${cardText(wording.q)}</h1>
     ${wording.sub ? `<p class="card-instruction">${cardText(wording.sub)}</p>` : ''}
     <div class="card-quick-actions">
-      ${button('קצה חוט', 'mobile-hint', 'quiet-link mobile-card-hint', 'aria-haspopup="dialog"')}
+      ${button('קצה חוט', 'mobile-hint', 'quiet-link mobile-card-hint')}
     </div>
     ${widgetMarkup(card)}</div>
     <div class="card-actions">
@@ -414,17 +428,17 @@ function depthChoiceFields(choices, attribute, label) {
 
 function inlineDepthStatus() {
   const count = inlineDepthChoices.filter(Boolean).length;
-  return ['נדרשות שתי הסכמות כדי לעבור.', 'התקבלה הסכמה אחת. אפשר להישאר עם הקלף הזה.', 'יש הסכמה משני הצדדים.'][count];
+  return ['מעמיקים רק אם שני הצדדים מסמנים.', 'סומנה הסכמה אחת. אפשר בהחלט להישאר עם הקלף הזה.', 'שני הצדדים מסכימים. עוברים רק בלחיצה על ״לשכבת העומק״.'][count];
 }
 
 function inlineDepthMarkup(chapter) {
   if (chapter.isDeep || depthAct < 0 || chapters[depthAct].cards.every(card => state.seen.includes(card.id))) return '';
   const agreed = inlineDepthChoices.every(Boolean);
   return `<section class="inline-depth" aria-labelledby="inline-depth-title">
-    <h2 id="inline-depth-title">לשקול שאלה עמוקה יותר</h2>
-    <p>כל צד מסמן בנפרד אם מתאים לו להעמיק.</p>
+    <h2 id="inline-depth-title">להעמיק יחד?</h2>
+    <p>${t('כל אחת מסמנת בנפרד אם מתאים לה להעמיק.', 'כל אחד מסמן בנפרד אם מתאים לו להעמיק.', 'כל צד מסמן בנפרד אם מתאים לו להעמיק.')}</p>
     <fieldset class="inline-depth-choices"><legend class="sr-only">הסכמה נפרדת להעמקה</legend>
-      ${depthChoiceFields(inlineDepthChoices, 'data-inline-depth-choice', t('מוכנה להעמיק', 'מוכן להעמיק', 'מתאים לי להעמיק'))}
+      ${depthChoiceFields(inlineDepthChoices, 'data-inline-depth-choice', 'מתאים לי להעמיק')}
     </fieldset>
     <div class="inline-depth-footer">
       <p id="inline-depth-status" role="status">${inlineDepthStatus()}</p>
@@ -469,7 +483,7 @@ function selectionDetail(card, value) {
     const reflection = deck.wordReflections[word];
     return { label: word, theme: reflection?.theme || word, text: reflection?.text || 'לפעמים מילה אחת כבר פותחת דלת לשיחה.', followup: 'מה במילה הזאת מרגיש קרוב כרגע?' };
   }
-  if (card.kind === 'guess') return { text: 'זו אפשרות אחת. עכשיו אפשר לשמוע מה באמת מרגיש קרוב.', followup: 'מה הפתיע בתשובה?' };
+  if (card.kind === 'guess') return { text: 'זו אפשרות אחת. עכשיו אפשר לשמוע מה באמת מרגיש קרוב.', followup: 'היה משהו מפתיע בתשובה?' };
   return {};
 }
 
@@ -521,20 +535,20 @@ function renderSummary() {
   app.innerHTML = `<section class="summary-panel">
     <p class="eyebrow">סגירת הערב</p>
     <h1 tabindex="-1" data-focus>מה נשאר איתנו?</h1>
-    <p class="lede">רגע להניח את הקלפים ולשים לב למה שנשאר מהשיחה.</p>
+    <p class="lede">רגע להניח את הקלפים ולשים לב למה שעלה בשיחה.</p>
     <div class="summary-grid">
-      <article class="summary-sheet"><h2>מה סומן על המסך</h2>
+      <article class="summary-sheet"><h2>מה בחרנו הערב</h2>
         ${marked.length ? `<ul class="summary-choices">${marked.map(label => `<li>${cardText(label)}</li>`).join('')}</ul>` : ''}
         ${themes.length ? `<p class="summary-themes">${themes.map(theme => cardText(deck.eveningReflections[theme]?.label || theme)).join(' · ')}</p>` : ''}
         <p>${themes.length ? 'אלה נושאים שעלו מתוך הבחירות שסומנו. אפשר לבחור מה מהם עדיין מרגיש מתאים.' : 'אפשר לקחת מהערב מילה, רגע קטן או שאלה שנעים לזכור.'}</p>
         <h3>משהו קטן לשבוע הקרוב</h3><p>${reflection.step}</p>
       </article>
       <article class="summary-sheet"><h2>התובנות שלנו</h2>${notesMarkup()}
-        ${button('להוסיף תובנה', 'note', 'secondary')}
+        ${button('להוסיף תובנה', 'note', 'quiet-link')}
       </article>
     </div>
     <p class="privacy-note">המשחק לא מקליט את השיחה. השמות, הבחירות המסומנות והתובנות שנשמרו נשארים בדפדפן הזה.</p>
-    <div class="actions">${button('להעתיק את הסיכום', 'copy', 'primary')}${button('לערב חדש', 'reset-ask', 'secondary')}</div>
+    <div class="actions">${button('להעתיק את הסיכום', 'copy', 'primary')}${button('להתחיל ערב חדש', 'reset-ask', 'quiet-link')}</div>
   </section>`;
 }
 
@@ -562,7 +576,7 @@ function openDialog(type, trigger) {
   dialog.showModal();
 }
 
-function dialogActions(primary, secondary = button('חזרה', 'dismiss', 'secondary')) {
+function dialogActions(primary, secondary = button('לחזור', 'dismiss', 'quiet-link')) {
   return `<div class="dialog-actions">${primary}${secondary}</div>`;
 }
 
@@ -572,23 +586,25 @@ function renderDialog() {
   if (dialogType === 'language') {
     title = 'איך נעים שהמשחק ידבר?';
     body = `${addressChoices('dialog')}<p class="example" id="dialog-example" aria-live="polite">${addressExample()}</p>
-      ${dialogActions(button('חזרה למשחק', 'dismiss', 'primary'), '')}`;
+      ${dialogActions(button('לחזור למשחק', 'dismiss', 'primary'), '')}`;
   } else if (dialogType === 'pause') {
     title = 'רגע של שקט';
     body = `<p>אפשר להניח את המסך, לקחת לגימה או פשוט לשבת רגע יחד. השולחן יחכה בדיוק כאן.</p>
       ${dialogActions(button('לחזור לקלפים', 'dismiss', 'primary'), '')}`;
   } else if (dialogType === 'depth') {
     title = 'מתאים לפתוח שאלות עומק?';
-    body = `<p>כל צד יכול לסמן לעצמו אם זה מתאים עכשיו. שתי בחירות של כן יפתחו את הקלפים.</p>
-      <fieldset class="agreement-list depth-choice"><legend class="sr-only">הבחירה של כל משתתף</legend>
-      ${depthChoiceFields(depthChoices, 'data-depth-choice', 'מתאים לי להעמיק עכשיו')}</fieldset>
+    body = `<p>${t('כל אחת מסמנת לעצמה אם זה מתאים עכשיו. כששתיכן מסמנות, אפשר לפתוח את קלפי העומק.',
+      'כל אחד מסמן לעצמו אם זה מתאים עכשיו. כששניכם מסמנים, אפשר לפתוח את קלפי העומק.',
+      'כל צד מסמן לעצמו אם זה מתאים עכשיו. כשיש שני סימונים, אפשר לפתוח את קלפי העומק.')}</p>
+      <fieldset class="agreement-list depth-choice"><legend class="sr-only">הבחירה של כל צד</legend>
+      ${depthChoiceFields(depthChoices, 'data-depth-choice', 'מתאים לי להעמיק')}</fieldset>
       ${dialogActions(button('לפתוח קלפי עומק', 'depth-full', 'primary', depthChoices.every(Boolean) ? '' : 'disabled'),
-        button('להמשיך בשאלות רכות', 'depth-soft') + button('למערכה הבאה', 'depth-pass', 'quiet-link'))}`;
+        button('להמשיך בשאלות רכות', 'depth-soft', 'quiet-link') + button('למערכה הבאה', 'depth-pass', 'quiet-link'))}`;
   } else if (dialogType === 'mobile-hint') {
     title = 'קצה חוט';
     const card = cardAt();
     const wording = state.soften && card.softAlt ? card.softAlt : card;
-    body = `${wording.sub ? `<p>${cardText(wording.sub)}</p>` : ''}${hintMarkup(card, true)}${dialogActions(button('בחזרה לקלף', 'dismiss', 'primary'), '')}`;
+    body = `${wording.sub ? `<p>${cardText(wording.sub)}</p>` : ''}${hintMarkup(card, true)}${dialogActions(button('לחזור לקלף', 'dismiss', 'primary'), '')}`;
   } else if (dialogType === 'notes') {
     title = 'התובנות שלנו';
     body = `${notesMarkup()}<p class="privacy-note">התובנות נשמרות בדפדפן הזה.</p>
@@ -596,23 +612,23 @@ function renderDialog() {
   } else if (dialogType === 'note') {
     title = 'מה כדאי לשמור מהשיחה?';
     body = `<form id="note-form"><label for="note-draft">תובנה קצרה</label>
-      <textarea id="note-draft" maxlength="500" rows="4" placeholder="מילה, משפט, או משהו שכדאי לזכור">${escape(noteDraft)}</textarea>
+      <textarea id="note-draft" maxlength="500" rows="4" placeholder="מילה, משפט או רגע שנעים לזכור">${escape(noteDraft)}</textarea>
       <p class="privacy-note">התובנה תישמר בדפדפן הזה.</p>
       ${dialogActions(`<button class="primary" type="submit" ${noteDraft.trim() ? '' : 'disabled'}>לשמור</button>`)}
       </form>`;
   } else if (dialogType === 'finish') {
-    title = 'לסגור את הערב כאן?';
-    body = `<p>אפשר לסיים בכל שלב. הבחירות שהתאימו והתובנות שנשמרו יחכו בסיכום.</p>
-      ${dialogActions(button('לסיכום הערב', 'finish', 'primary'))}`;
+    title = 'לסיים את הערב כאן?';
+    body = `<p>אפשר לסיים בכל שלב. הבחירות שסומנו והתובנות שנשמרו יחכו בסיכום, ומשם כבר לא חוזרים לקלפים.</p>
+      ${dialogActions(button('לסיכום הערב', 'finish', 'primary'), button('להמשיך לשחק', 'dismiss', 'quiet-link'))}`;
   } else if (dialogType === 'jump') {
-    title = `לעבור ל${cardText(chapterAt(jumpTarget).shortTitle || chapterAt(jumpTarget).title)}?`;
+    title = `לעבור למערכה ״${cardText(chapterAt(jumpTarget).shortTitle || chapterAt(jumpTarget).title)}״?`;
     body = `<p>אפשר לחזור למערכה הנוכחית דרך המפה ולהמשיך מאותו מקום.</p>
       ${dialogActions(button('לעבור מערכה', 'jump', 'primary'))}`;
   } else if (dialogType === 'reset') {
-    title = 'לפתוח ערב חדש?';
+    title = 'להתחיל ערב חדש?';
     const summaryTip = launch.hidden ? ' אפשר להעתיק את הסיכום לפני כן.' : '';
-    body = `<p>התחלה חדשה תנקה מהמכשיר את השמות, הבחירות והתובנות מהערב הקודם.${summaryTip}</p>
-      ${dialogActions(button('להתחיל ערב חדש', 'reset', 'primary'), button('חזרה', 'dismiss', 'secondary', 'autofocus'))}`;
+    body = `<p>ערב חדש ימחק מהדפדפן הזה את השמות, הבחירות והתובנות שנשמרו. אי אפשר לשחזר אותם.${summaryTip}</p>
+      ${dialogActions(button('להתחיל ערב חדש', 'reset', 'primary'), button('לא עכשיו', 'dismiss', 'quiet-link', 'autofocus'))}`;
   }
   dialog.innerHTML = `<div class="dialog-content"><h2 id="dialog-title">${title}</h2>${body}</div>`;
 }
@@ -767,8 +783,9 @@ function selectStarter(index) {
 async function copySummary() {
   const themes = repeatedThemes();
   const reflection = eveningReflection(themes);
+  const chosen = [...new Set(state.picks.map(pick => pick.label).filter(Boolean).map(label => window.GAME_TEXT(label, state.address)))];
   const lines = [gameName, 'סיכום הערב', ...themes.map(theme => deck.eveningReflections[theme]?.label || theme),
-    ...new Set(state.picks.map(pick => pick.label).filter(Boolean).map(label => window.GAME_TEXT(label, state.address))),
+    ...(chosen.length ? ['מה בחרנו הערב', ...chosen] : []),
     ...(state.notes.length ? ['התובנות שלנו', ...state.notes] : []),
     'משהו קטן לשבוע הקרוב', reflection.step];
   try {
@@ -781,7 +798,7 @@ async function copySummary() {
     app.querySelector('.summary-panel').append(input);
     input.focus();
     input.select();
-    notify('אפשר להעתיק את הטקסט שסומן.');
+    notify('הסיכום מסומן למטה. אפשר להעתיק אותו בלחיצה ארוכה.');
   }
 }
 
@@ -929,7 +946,8 @@ document.addEventListener('change', event => {
       returnFocus = app.querySelector('.game-rail [data-action="language"]');
       dialog.querySelector('#dialog-example').textContent = addressExample();
     } else {
-      app.querySelector('#setup-title').textContent = t('עם מי הערב הזה?', 'עם מי הערב הזה?', 'איך נעים להתחיל?');
+      app.querySelector('#setup-title').textContent = 'עם מי הערב הזה?';
+      for (const label of app.querySelectorAll('.name-label')) label.textContent = nameFieldLabel(Number(label.dataset.index));
       app.querySelector('.setup-panel .lede').textContent = t('אפשר להוסיף שמות או כינויים. הם יעזרו לכן לדעת של מי התור.', 'אפשר להוסיף שמות או כינויים. הם יעזרו לכם לדעת של מי התור.', 'אפשר להוסיף שמות או כינויים כדי שיהיה ברור של מי התור.');
     }
   }
