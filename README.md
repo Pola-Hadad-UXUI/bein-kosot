@@ -28,6 +28,20 @@ python3 -m http.server --bind 127.0.0.1 8781
 
 ואז `http://127.0.0.1:8781/`.
 
+## בדיקות
+
+```sh
+npm install
+npx playwright install webkit
+npm test
+```
+
+הבדיקות רצות ב־WebKit, המנוע של Safari, במידות אייפד לרוחב ולאורך. ב־macOS 13 צריך את Playwright 1.48.2 שבריפו, כי גרסאות חדשות יותר כבר לא כוללות WebKit למערכת הזו.
+
+## Artifact
+
+`node scripts/build-artifact.mjs` בונה את `build/artifact/` מתוך `dist/`, וממנה מפרסמים ל־Claude Artifact.
+
 ## עקרונות עבודה (מתוך ההנדאוף)
 
 - **לשמור על רצף השיחה.** כניסה למערכה דרך שער, חזרה לקלף שמור והסכמה כפולה להעמקה הן החלטות מוצר. שינוי בפריסה או בקוד צריך לשמור על ההתנהגות שלהן.

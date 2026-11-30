@@ -52,6 +52,8 @@ let depthChoices = [false, false];
 let inlineDepthChoices = [false, false];
 let noticeTimer;
 let returnFocus;
+// A second tap on "לבחירת קלף" or "סיימתי לדבר" lands on the card that replaces it.
+let revealReadyAt = 0;
 
 function persist() {
   try {
@@ -92,7 +94,7 @@ function renderView(gameOpen, focus = false) {
 }
 
 function openGame() {
-  history.pushState({ gameOpen: true }, '');
+  try { history.pushState({ gameOpen: true }, ''); } catch {}
   renderView(true, true);
 }
 
@@ -598,11 +600,12 @@ function draw() {
   state.offered = openers.slice(0, 2).map(card => card.id);
   clearCard();
   state.phase = state.offered.length ? 'draw' : needsRelief ? 'bridge' : 'checkpoint';
+  revealReadyAt = performance.now() + 350;
   show('top');
 }
 
 function reveal(id) {
-  if (!state.offered.includes(id)) return;
+  if (!state.offered.includes(id) || performance.now() < revealReadyAt) return;
   const card = chapterAt().cards.find(item => item.id === id);
   state.current = card.id;
   state.offered = [];
@@ -756,7 +759,8 @@ const actions = {
     if (state.phase !== 'card' || chapterAt().isDeep || !inlineDepthChoices.every(Boolean)) return;
     changeAct(depthAct, () => {
       state.depth = 'full';
-      state.phase = 'intro';
+      // Keep a card that is already open in the depth act; otherwise start at its gate.
+      if (state.phase !== 'card') state.phase = 'intro';
       show('top');
     });
   },
@@ -917,8 +921,11 @@ window.addEventListener('storage', event => {
 });
 
 const entryUrl = new URL(window.location.href);
-if (entryUrl.searchParams.get('play') === '1') {
+const entryPlay = entryUrl.searchParams.get('play') === '1';
+if (entryPlay) {
   entryUrl.searchParams.delete('play');
-  history.replaceState({ gameOpen: true }, '', entryUrl);
+  try { history.replaceState({ gameOpen: true }, '', entryUrl); } catch {}
 }
-renderView(history.state?.gameOpen === true);
+let entryOpen = entryPlay;
+try { entryOpen = entryOpen || history.state?.gameOpen === true; } catch {}
+renderView(entryOpen);

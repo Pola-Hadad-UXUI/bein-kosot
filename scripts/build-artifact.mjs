@@ -35,5 +35,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'index.html'), page);
 for (const f of ['app.js', 'deck.js', 'starters.js', 'game.css', 'launch.css']) cpSync(join(dist, f), join(out, f));
-cpSync(join(dist, 'assets'), join(out, 'assets'), { recursive: true });
+// The launch and card-back art only; the other textures are unused archive pieces.
+const unused = /assets\/texture\/(apricot-cobalt|blue-rounded-yellow)/;
+cpSync(join(dist, 'assets'), join(out, 'assets'), { recursive: true, filter: src => !unused.test(src) });
 console.log('built', out);
