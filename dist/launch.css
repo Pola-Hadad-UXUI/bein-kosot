@@ -17,18 +17,17 @@
 }
 
 .launch h1 {
-  margin-block-start: 8px;
-  font-size: clamp(2.5rem, 11vw, 3.5rem);
-  font-weight: 700;
-  line-height: 1.12;
+  margin-block-start: 16px;
+  font: var(--type-display);
   text-wrap: balance;
 }
 
 .launch .launch-description {
-  max-inline-size: 34ch;
-  margin-block-start: 14px;
-  font-size: 1.125rem;
-  line-height: 1.55;
+  max-inline-size: 392px;
+  margin-block-start: 16px;
+  color: var(--color-text-muted);
+  font: var(--type-body);
+  text-wrap: pretty;
 }
 
 .launch .launch-actions {
@@ -123,15 +122,6 @@
     gap: clamp(22px, 3vw, 44px);
     max-inline-size: 1232px;
     padding-block: max(48px, env(safe-area-inset-top)) max(48px, env(safe-area-inset-bottom));
-  }
-
-  .launch h1 {
-    margin-block-start: 12px;
-    font-size: clamp(2.6875rem, 5.6vw, 4.5625rem);
-  }
-
-  .launch .launch-description {
-    font-size: clamp(1.1875rem, 2.15vw, 1.5rem);
   }
 
   .launch .launch-actions {

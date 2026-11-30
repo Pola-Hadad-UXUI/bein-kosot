@@ -191,12 +191,19 @@ function show(position = 'keep') {
   }
 }
 
+// The header is rebuilt only when what it shows changes, so its images are not reloaded on every turn.
+let headerKey = '';
 function renderHeader() {
-  header.innerHTML = `<div class="brand">
-    ${state.screen === 'onboard' ? '' : '<span class="brand-mark"><img src="assets/game/art/brand-mark.svg?v=2" alt="" width="28" height="28"></span>'}
-    <strong class="brand-name">${gameName}</strong>
-    </div>${state.screen === 'game' ? `${actProgress()}
-    <div class="header-tools">${button('רגע של שקט', 'pause', 'quiet-link header-pause')}</div>` : ''}`;
+  const key = `${state.screen}|${state.act}|${state.address}`;
+  if (key !== headerKey) {
+    headerKey = key;
+    header.innerHTML = `<div class="brand">
+      <span class="brand-mark"><img src="assets/game/art/brand-mark.svg?v=2" alt="" width="28" height="28"></span>
+      <strong class="brand-name">${gameName}</strong>
+      </div>${state.screen === 'game' ? `${actProgress()}
+      <div class="header-tools">${button('רגע של שקט', 'pause', 'quiet-link header-pause')}</div>` : ''}`;
+  }
+  header.querySelector('[data-action="rail"]')?.setAttribute('aria-expanded', String(railOpen));
 }
 
 // The act progress in the header is also the button that opens the map.
@@ -204,7 +211,7 @@ function actProgress() {
   const chapter = chapterAt();
   return `<button class="act-progress" type="button" data-action="rail" aria-expanded="${railOpen}" aria-controls="game-rail">
     <span class="act-symbols" aria-hidden="true">${chapters.map((item, index) =>
-      `<img class="act-symbol${index === state.act ? ' is-current' : ''}" src="assets/game/icons/${chapterSymbols[index]}.svg" alt="" width="20" height="20">`).join('')}</span>
+      `<img class="act-symbol${index === state.act ? ' is-current' : ''}" src="assets/game/icons/${chapterSymbols[index]}.svg" alt="" width="24" height="24">`).join('')}</span>
     <span class="act-label">מערכה ${state.act + 1} מתוך ${chapters.length} · ${cardText(chapter.shortTitle || chapter.title)}</span>
   </button>`;
 }
@@ -293,7 +300,7 @@ function roleLine(index, role) {
 }
 
 function mapMarkup() {
-  return `<div class="rail-title"><p class="eyebrow">הערב שלנו</p><h2>מפת המערכות</h2></div>
+  return `<div class="rail-title"><p class="eyebrow">הערב שלנו</p><h2 id="rail-heading" tabindex="-1">מפת המערכות</h2></div>
     <ol class="chapter-list">${chapters.map((chapter, index) => {
       const status = index === state.act ? 'active' : state.completed.includes(chapter.id) ? 'done' : 'upcoming';
       const contents = `<span class="chapter-num" aria-hidden="true">${systemIcon(index)}</span>
@@ -317,7 +324,7 @@ function renderGame() {
   const card = cardAt();
   const onCard = state.phase === 'card' && card;
   app.innerHTML = `<div class="game-layout" data-phase="${escape(state.phase)}">
-    <aside id="game-rail" class="game-rail" data-open="${railOpen}" tabindex="-1" aria-label="מפת המערכות והגדרות">${mapMarkup()}</aside>
+    <aside id="game-rail" class="game-rail" data-open="${railOpen}" aria-label="מפת המערכות והגדרות">${mapMarkup()}</aside>
     <div class="rail-scrim" aria-hidden="true"></div>
     ${['draw', 'card'].includes(state.phase) ? `<div class="turn-line">${turnRoles()}</div>` : ''}
     <section class="stage" aria-label="שולחן המשחק">${stageMarkup(chapter, card)}</section>
@@ -540,15 +547,15 @@ function renderSummary() {
       <article class="summary-sheet"><h2>מה בחרנו הערב</h2>
         ${marked.length ? `<ul class="summary-choices">${marked.map(label => `<li>${cardText(label)}</li>`).join('')}</ul>` : ''}
         ${themes.length ? `<p class="summary-themes">${themes.map(theme => cardText(deck.eveningReflections[theme]?.label || theme)).join(' · ')}</p>` : ''}
-        <p>${themes.length ? 'אלה נושאים שעלו מתוך הבחירות שסומנו. אפשר לבחור מה מהם עדיין מרגיש מתאים.' : 'אפשר לקחת מהערב מילה, רגע קטן או שאלה שנעים לזכור.'}</p>
+        <p class="summary-explain">${themes.length ? 'אלה נושאים שעלו מתוך הבחירות שסומנו. אפשר לבחור מה מהם עדיין מרגיש מתאים.' : 'אפשר לקחת מהערב מילה, רגע קטן או שאלה שנעים לזכור.'}</p>
         <h3>משהו קטן לשבוע הקרוב</h3><p>${reflection.step}</p>
       </article>
       <article class="summary-sheet"><h2>התובנות שלנו</h2>${notesMarkup()}
         ${button('להוסיף תובנה', 'note', 'quiet-link')}
       </article>
     </div>
-    <p class="privacy-note">המשחק לא מקליט את השיחה. השמות, הבחירות המסומנות והתובנות שנשמרו נשארים בדפדפן הזה.</p>
     <div class="actions">${button('להעתיק את הסיכום', 'copy', 'primary')}${button('להתחיל ערב חדש', 'reset-ask', 'quiet-link')}</div>
+    <p class="privacy-note">המשחק לא מקליט את השיחה. השמות, הבחירות המסומנות והתובנות שנשמרו נשארים בדפדפן הזה.</p>
   </section>`;
 }
 
@@ -647,7 +654,8 @@ function setRail(open, moveFocus = true) {
   if (rail) rail.dataset.open = String(open);
   for (const toggle of header.querySelectorAll('[data-action="rail"]')) toggle.setAttribute('aria-expanded', String(open));
   if (!moveFocus) return;
-  if (open) rail?.focus({ preventScroll: true });
+  // Start at the panel's heading, so the map is announced before its controls.
+  if (open) rail?.querySelector('#rail-heading')?.focus({ preventScroll: true });
   else header.querySelector('[data-action="rail"]')?.focus({ preventScroll: true });
 }
 
