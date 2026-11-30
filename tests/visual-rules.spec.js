@@ -166,3 +166,124 @@ test('the map opens over the table at every size and closes again', async ({ pag
   await expect(rail).toBeHidden();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
 });
+
+test('at 1024×768 every card fits above the action row, answer area included', async ({ page }, info) => {
+  test.skip(info.project.name !== 'ipad-landscape', 'a short landscape rule');
+  await page.goto('/');
+  for (const card of CARDS) {
+    await seedCard(page, card);
+    const name = card[0];
+    expect(await page.evaluate(() => scrollY), name).toBe(0);
+    const cardBox = await page.locator('.open-card').boundingBox();
+    const actions = await page.locator('.stage-actions').boundingBox();
+    expect(cardBox.y, name).toBeGreaterThanOrEqual(0);
+    expect(cardBox.y + cardBox.height, name).toBeLessThanOrEqual(actions.y);
+    expect(actions.y + actions.height, name).toBeLessThanOrEqual(768);
+    if (await page.locator('.open-card .widget').count()) {
+      const answer = await page.locator('.open-card :is(#spectrum, .widget-options)').boundingBox();
+      expect(answer.y, name).toBeGreaterThanOrEqual(cardBox.y);
+      expect(answer.y + answer.height, name).toBeLessThanOrEqual(actions.y);
+    }
+  }
+});
+
+// Phase 2 screens: the opening steps, the summary, the dialogs and the map.
+async function seedOnboard(page, step) {
+  const state = { names: ['דנה', 'רוני'], agreed: [step > 2, step > 2, step > 2], screen: 'onboard', step };
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ version: 1, state })]);
+  await page.goto('/?play=1');
+  await expect(page.locator('#setup-form')).toBeVisible();
+}
+
+const seedSummary = page => seedGame(page, {
+  screen: 'summary', act: 4, seen: ['c1_s1', 'c1_4'],
+  picks: [{ key: 'c1_s1:choice', theme: 'calm', label: 'תנועה והתחדשות' }, { key: 'c1_4:choice', theme: 'curiosity', label: 'סקרנות' }],
+  notes: ['להמשיך לדבר על הקצב של השבוע', 'רגע קטן שכדאי לזכור'],
+});
+
+// Visible elements with the primary style inside the open dialog.
+const inDialog = page => page.evaluate(action => [...document.querySelectorAll('#app-dialog *')].filter(element =>
+  element.getClientRects().length && getComputedStyle(element).backgroundColor === action).length, ACTION);
+
+// Opens each dialog from the table and runs a check on it. Escape closes it again.
+async function eachDialog(page, check) {
+  const openers = [
+    ['pause', () => tapAction(page, 'pause')],
+    ['note', () => tapAction(page, 'note')],
+    ['language', async () => { await tapAction(page, 'rail'); await tapAction(page, 'language'); }],
+    ['notes', async () => { await tapAction(page, 'rail'); await tapAction(page, 'notes'); }],
+    ['finish', async () => { await tapAction(page, 'rail'); await tapAction(page, 'finish-ask'); }],
+    ['jump', async () => { await tapAction(page, 'rail'); await tapAction(page, 'jump-ask', '[data-index="2"]'); }],
+    ['depth', async () => { await seedGame(page, { act: 3, phase: 'intro' }); await tapAction(page, 'depth-ask'); }],
+    ['reset', async () => { await seedSummary(page); await tapAction(page, 'reset-ask'); }],
+  ];
+  for (const [name, open] of openers) {
+    await seedCard(page, CARDS[0]);
+    await open();
+    await expect(page.locator('#app-dialog'), name).toBeVisible();
+    await check(name);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#app-dialog'), name).toBeHidden();
+  }
+}
+
+test.describe('phase 2 screens', () => {
+  for (const size of SIZES) {
+    test(`${size.width}×${size.height} · no horizontal scroll on the opening, summary, map and dialogs`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'ipad-landscape', 'each size sets its own viewport');
+      await page.setViewportSize(size);
+      await page.goto('/');
+      for (const step of [1, 2, 3]) {
+        await seedOnboard(page, step);
+        expect(await overflow(page), `step ${step}`).toBeLessThanOrEqual(0);
+      }
+      await seedSummary(page);
+      expect(await overflow(page), 'summary').toBeLessThanOrEqual(0);
+      await seedCard(page, CARDS[0]);
+      await tapAction(page, 'rail');
+      expect(await overflow(page), 'map').toBeLessThanOrEqual(0);
+      await eachDialog(page, async name => {
+        expect(await overflow(page), name).toBeLessThanOrEqual(0);
+        const box = await page.locator('#app-dialog').boundingBox();
+        expect(box.x, name).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, name).toBeLessThanOrEqual(size.width);
+        expect(box.width, name).toBeLessThanOrEqual(480);
+      });
+    });
+  }
+
+  test('no visible text under 14px or above Bold 700', async ({ page }) => {
+    await page.goto('/');
+    for (const step of [1, 2, 3]) {
+      await seedOnboard(page, step);
+      expect(await typeViolations(page), `step ${step}`).toEqual([]);
+    }
+    await seedSummary(page);
+    expect(await typeViolations(page), 'summary').toEqual([]);
+    await seedGame(page, { act: 2, phase: 'card', current: 'c3_1', seen: ['c3_1'], completed: ['ch1', 'ch2'] });
+    await tapAction(page, 'rail');
+    expect(await typeViolations(page), 'map').toEqual([]);
+    await eachDialog(page, async name => expect(await typeViolations(page), name).toEqual([]));
+  });
+
+  test('one primary action on each opening step, the summary and each dialog', async ({ page }) => {
+    await page.goto('/');
+    for (const step of [1, 2, 3]) {
+      await seedOnboard(page, step);
+      expect(await primaries(page), `step ${step}`).toHaveLength(1);
+    }
+    await seedSummary(page);
+    expect(await primaries(page), 'summary').toEqual(['להעתיק את הסיכום']);
+    await eachDialog(page, async name => expect(await inDialog(page), name).toBe(1));
+  });
+
+  test('the map marks the current act and the completed ones', async ({ page }) => {
+    await page.goto('/');
+    await seedGame(page, { act: 2, phase: 'card', current: 'c3_1', seen: ['c3_1'], completed: ['ch1'] });
+    await tapAction(page, 'rail');
+    const current = page.locator('#game-rail .chapter-item[aria-current="step"]');
+    await expect(current).toHaveCount(1);
+    await expect(current).toContainText('המערכה הנוכחית');
+    await expect(page.locator('#game-rail .chapter-item[data-status="done"]')).toContainText('הסתיימה');
+  });
+});

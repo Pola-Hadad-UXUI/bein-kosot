@@ -15,6 +15,7 @@ test('every screen', async ({ page }, info) => {
   await shot('02-agreement');
   for (let i = 0; i < 3; i++) await page.locator(`[data-agreement="${i}"]`).check();
   await page.locator('#setup-form button[type=submit]').tap();
+  await shot('02b-pace');
   await page.locator('#setup-form button[type=submit]').tap();
   await shot('03-gate');
   await drawSpread(page);
@@ -30,13 +31,24 @@ test('every screen', async ({ page }, info) => {
   await page.locator('button[data-action="reveal"]:visible').first().tap();
   await page.waitForTimeout(300);
   await shot('06-card-2');
+  for (const [name, action] of [['06b-dialog-note', 'note'], ['06c-dialog-pause', 'pause']]) {
+    await tapAction(page, action);
+    await shot(name);
+    await page.keyboard.press('Escape');
+  }
   await tapAction(page, 'rail');
+  await tapAction(page, 'language');
+  await shot('06d-dialog-language');
+  // Closing the dialog returns to the map, which stays open.
+  await page.keyboard.press('Escape');
   await shot('07-map');
   await tapAction(page, 'finish-ask');
   await shot('08-finish-dialog');
   await tapAction(page, 'finish');
   await page.waitForTimeout(200);
   await shot('09-summary');
+  await tapAction(page, 'reset-ask');
+  await shot('10-dialog-reset');
 });
 
 // Each card type, seeded straight into an open card.
@@ -67,7 +79,23 @@ for (const size of sizes) {
       await page.waitForTimeout(350);
       await page.screenshot({ path: `${process.env.AUDIT}/${prefix}-card-${kind}.png` });
     }
+    const seed = async state => {
+      await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ version: 1, state })]);
+      await page.goto('/?play=1');
+      await page.waitForTimeout(300);
+    };
+    await seed({ names: ['דנה', 'רוני'], agreed: [true, true, true], screen: 'game', step: 3, act: 3, phase: 'intro' });
+    await tapAction(page, 'depth-ask');
+    await page.screenshot({ path: `${process.env.AUDIT}/${prefix}-dialog-depth.png` });
+    await seed({
+      names: ['דנה', 'רוני'], agreed: [true, true, true], screen: 'summary', step: 3, act: 4,
+      picks: [{ key: 'c1_s1:choice', theme: 'calm', label: 'תנועה והתחדשות' }, { key: 'c1_4:choice', theme: 'curiosity', label: 'סקרנות' }],
+      notes: ['להמשיך לדבר על הקצב של השבוע', 'רגע קטן שכדאי לזכור'],
+    });
+    await page.screenshot({ path: `${process.env.AUDIT}/${prefix}-summary-full.png` });
     if (size) {
+      await seed({ names: ['', ''], screen: 'onboard', step: 1 });
+      await page.screenshot({ path: `${process.env.AUDIT}/${prefix}-names.png` });
       const state = { names: ['דנה', 'רוני'], agreed: [true, true, true], screen: 'game', step: 3, act: 0, phase: 'intro' };
       await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ version: 1, state })]);
       await page.goto('/?play=1');
