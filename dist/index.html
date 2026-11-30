@@ -7,11 +7,18 @@
   <meta name="description" content="בין כוסות · משחק קלפים לשיחה זוגית על מסך אחד.">
   <title>בין כוסות · להכיר עוד קצת</title>
   <link rel="icon" href="assets/game/art/brand-mark.svg?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="game.css?v=11">
-  <link rel="stylesheet" href="launch.css?v=5">
+  <!-- The act symbols appear on the first gate and in the header; fetch them before the game opens. -->
+  <link rel="preload" as="image" href="assets/game/art/brand-mark.svg?v=2">
+  <link rel="preload" as="image" href="assets/game/icons/new-view.svg">
+  <link rel="preload" as="image" href="assets/game/icons/roots.svg">
+  <link rel="preload" as="image" href="assets/game/icons/open-worlds.svg">
+  <link rel="preload" as="image" href="assets/game/icons/depth.svg">
+  <link rel="preload" as="image" href="assets/game/icons/compass.svg">
+  <link rel="stylesheet" href="game.css?v=12">
+  <link rel="stylesheet" href="launch.css?v=6">
   <script defer src="deck.js"></script>
   <script defer src="starters.js"></script>
-  <script defer src="app.js?v=13"></script>
+  <script defer src="app.js?v=14"></script>
 </head>
 <body data-screen="launch">
   <main id="launch" class="launch" aria-labelledby="launch-title">

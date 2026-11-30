@@ -104,6 +104,8 @@ body {
 }
 h1, h2, h3, h4, p, figure, ol, ul, fieldset { margin: 0; }
 h1, h2, h3, h4, strong, b { font-weight: 700; }
+p { text-wrap: pretty; }
+.deck-count, .back-cue, .back-label, .act-label, .privacy-note, .inline-depth p, .chapter-meta small { text-wrap: balance; }
 img { display: block; max-inline-size: 100%; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -194,11 +196,11 @@ a { color: inherit; }
 .act-symbols { display: flex; gap: var(--space-12); }
 .act-symbol {
   box-sizing: content-box;
-  inline-size: 20px;
-  block-size: 20px;
+  inline-size: 24px;
+  block-size: 24px;
   padding-block-end: 4px;
   border-block-end: 2px solid transparent;
-  opacity: .32;
+  opacity: .45;
 }
 .act-symbol.is-current { opacity: 1; border-block-end-color: var(--color-paper); }
 .act-label { font: var(--type-label); color: var(--color-text-muted); white-space: nowrap; }
@@ -242,6 +244,7 @@ a { color: inherit; }
 }
 @media (hover: hover) { .primary:hover:not(:disabled) { background: var(--accent-strong); } }
 .primary:active:not(:disabled) { transform: translateY(1px); }
+.primary:disabled { opacity: 1; background: var(--color-rule-table); color: var(--color-text-muted); }
 .secondary, .chip { border-color: var(--control-rule); }
 @media (hover: hover) { .secondary:hover:not(:disabled), .ghost:hover:not(:disabled), .chip:hover:not(:disabled) {
   background: var(--accent-wash);
@@ -456,6 +459,7 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
 .game-rail[data-open="true"] ~ .rail-scrim { display: block; }
 .rail-title .eyebrow { margin-block-end: var(--space-4); }
 .rail-title h2 { font: var(--type-title); }
+.rail-title h2:focus { outline: none; }
 .chapter-list { display: grid; gap: 0; margin-block: var(--space-24); padding: 0; list-style: none; }
 .chapter-list li + li { border-block-start: 1px solid var(--color-rule-table); }
 .chapter-item {
@@ -557,14 +561,14 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
   background-size: cover;
   background-repeat: no-repeat;
   background-blend-mode: soft-light, normal;
-  box-shadow: var(--shadow-back);
+  box-shadow: inset 0 0 0 1px var(--color-rule-table), var(--shadow-back);
 }
 .card-back:nth-child(2) .back-design {
   --back-vector: url("assets/texture/card-back-apricot.svg");
   --back-texture: url("assets/texture/card-back-apricot-grain.webp");
 }
 .back-cue { max-inline-size: 220px; font: var(--type-title); text-wrap: balance; overflow-wrap: anywhere; }
-.back-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.back-label { margin-block-start: calc(var(--space-4) - var(--space-16)); color: var(--color-text-muted); font: var(--type-small); }
 @media (hover: hover) { .card-back:hover { transform: translateY(-4px); } }
 
 /* The open card. */
@@ -592,7 +596,7 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
 }
 .card-content { display: grid; gap: var(--space-12); padding: var(--space-32) var(--space-40) 0; }
 .card-top { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8); color: var(--color-ink-muted); font: var(--type-label); }
-.card-top .system-icon { inline-size: 22px; block-size: 22px; }
+.card-top .system-icon { inline-size: 24px; block-size: 24px; }
 .card-top span + span::before { content: "·"; margin-inline-end: var(--space-8); }
 .card-title { margin-block-start: var(--space-4); font: var(--type-question); text-wrap: pretty; overflow-wrap: anywhere; }
 .card-instruction { color: var(--color-ink-muted); font: var(--type-body); }
@@ -614,30 +618,28 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
 /* Answer area, on the paper inside the card. */
 .widget { display: grid; gap: var(--space-12); margin-block-start: var(--space-12); }
 .widget label { color: var(--color-ink-muted); font: var(--type-label); }
-.widget-options { display: flex; flex-wrap: wrap; gap: var(--space-8); }
+.widget-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); }
+.imagery .widget-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .widget-options .chip {
   min-block-size: 48px;
-  padding-inline: var(--space-16);
-  border: 1px solid rgb(36 33 36 / .28);
+  min-inline-size: 0;
+  padding: var(--space-8) var(--space-12);
+  border: 0;
   border-radius: var(--radius-input);
-  color: var(--color-ink);
-  font: var(--type-link);
-}
-.widget-options .chip[aria-pressed="true"] { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-paper); }
-@media (hover: hover) { .widget-options .chip:hover:not([aria-pressed="true"]) { background: rgb(36 33 36 / .05); color: var(--color-ink); } }
-.imagery .widget-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.imagery .widget-options .chip { justify-content: start; min-inline-size: 0; text-align: start; }
-.imagery .widget-options .chip span { min-inline-size: 0; overflow-wrap: anywhere; }
-.imagery-icon { flex: none; inline-size: 24px; block-size: 24px; }
-.widget > .range-confirm { justify-self: start; padding-inline: 0; }
-.widget-response {
-  display: grid;
-  gap: var(--space-4);
-  padding-inline-start: var(--space-16);
-  border-inline-start: 2px solid var(--color-ink-muted);
+  background: var(--color-paper-deep);
   color: var(--color-ink);
   font: var(--type-body);
+  overflow-wrap: anywhere;
 }
+.widget-options .chip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); }
+@media (hover: hover) { .widget-options .chip:hover:not([aria-pressed="true"]) { background: #e8d6bf; color: var(--color-ink); } }
+.imagery .widget-options .chip { justify-content: start; padding-inline: var(--space-16); text-align: start; }
+.imagery .widget-options .chip span { min-inline-size: 0; }
+/* The pictogram follows the place name, as on sheet 08ב. */
+.imagery-icon { flex: none; order: 1; inline-size: 24px; block-size: 24px; }
+.widget > .range-confirm { justify-self: start; padding-inline: 0; }
+.widget-response { display: grid; gap: var(--space-4); color: var(--color-ink-muted); font: var(--type-body); }
+.widget-response p + p { color: var(--color-ink); }
 .widget input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
@@ -704,7 +706,7 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
 .inline-depth h2 { color: var(--color-paper); font: var(--type-label); font-weight: 700; }
 .inline-depth p { color: var(--color-text-muted); font: var(--type-small); }
 .inline-depth fieldset { padding: 0; border: 0; min-inline-size: 0; }
-.inline-depth-choices { display: grid; }
+.inline-depth-choices { display: grid; margin-block-start: calc(var(--space-4) - var(--space-8)); }
 .inline-depth .agreement {
   align-items: center;
   gap: var(--space-12);
@@ -745,7 +747,7 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
   background-size: cover;
   background-position: center;
   background-blend-mode: soft-light, normal;
-  box-shadow: var(--shadow-back);
+  box-shadow: inset 0 0 0 1px var(--color-rule-table), var(--shadow-back);
   rotate: 7deg;
 }
 .deck-back + .deck-back {
@@ -793,7 +795,8 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
 .summary-sheet h3 { margin-block-start: var(--space-16); color: var(--color-text-muted); font: var(--type-label); }
 .summary-sheet p { color: var(--color-text-muted); font: var(--type-body); white-space: pre-wrap; overflow-wrap: anywhere; }
 .summary-sheet h3 + p { color: var(--color-paper); }
-.summary-themes { font-weight: 500; }
+.summary-sheet .summary-themes { color: var(--color-paper); font: var(--type-label); font-weight: 700; }
+.summary-sheet .summary-explain { font: var(--type-small); }
 .summary-choices, .notes-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .summary-choices li, .notes-list li {
   padding-block: var(--space-12);
@@ -830,22 +833,33 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
 }
 @media (orientation: landscape) and (max-height: 900px) and (min-width: 921px) {
   body[data-screen="game"] #app { padding-block-start: 0; padding-block-end: var(--space-16); }
+  body[data-screen="game"]:has(.game-layout[data-phase="card"]) #app { padding-block-end: 0; }
   .game-layout { row-gap: var(--space-16); }
+  .game-layout[data-phase="card"] {
+    grid-template-rows: auto 1fr;
+    min-block-size: calc(100svh - var(--header-height));
+  }
+  .game-layout[data-phase="card"] .stage { grid-template-rows: auto 1fr; align-content: stretch; }
+  /* As on sheet 08ב: aids from the card's top, consent below them, clear of the anchored row. */
+  .game-layout[data-phase="card"] .table-aids { align-self: start; gap: var(--space-56); }
+  .game-layout[data-phase="card"] .inline-depth { margin-block-start: 0; }
   .stage { gap: 0; }
-  .stage-actions { padding-block-start: var(--space-16); }
+  .stage-actions {
+    align-self: end;
+    min-block-size: 88px;
+    padding-block: var(--space-16) calc(var(--space-16) + env(safe-area-inset-bottom, 0px));
+  }
   .card-head { block-size: 64px; }
   .card-head-symbol { inline-size: 96px; block-size: 96px; inset-block-start: 8px; }
-  .card-content { gap: var(--space-8); padding: var(--space-24) var(--space-32) 0; }
+  .card-content { gap: var(--space-8); padding: 28px var(--space-32) 0; }
   .card-top { gap: 6px; }
-  .card-top .system-icon { inline-size: 18px; block-size: 18px; }
   .card-title { margin-block-start: 0; font-size: 28px; line-height: 38px; }
   .card-instruction { font-size: 17px; line-height: 26px; }
   .widget { gap: var(--space-8); margin-block-start: var(--space-8); }
-  .widget-options .chip { min-block-size: 44px; }
   .widget input[type="range"] { block-size: 40px; }
   .card-actions { margin: var(--space-16) var(--space-32) 0; padding-block: 0 var(--space-4); }
   .card-actions .quiet-link { min-block-size: 44px; }
-  .table-deck { padding-block-start: 96px; }
+  .table-deck { padding-block-start: 28px; }
 }
 
 /* Portrait iPad and narrow windows: the card centered, aids below it, no deck. */
@@ -888,9 +902,6 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
   .stage-actions .primary { flex: 1 1 auto; }
 }
 
-@media (min-width: 1200px) {
-  .imagery .widget-options { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
