@@ -12,27 +12,14 @@
 }
 
 .launch .launch-brand {
-  /* Stacked lockup from brand book sheet 05ג: mark above name, clear space of half the mark. */
-  --mark: 56px;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--mark) * .15);
-  margin-block-end: calc(var(--mark) / 2 - 8px);
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.launch .launch-mark {
-  inline-size: var(--mark);
-  block-size: var(--mark);
+  color: var(--color-text-muted);
+  font: var(--type-label);
 }
 
 .launch h1 {
   margin-block-start: 8px;
   font-size: clamp(2.5rem, 11vw, 3.5rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.12;
   text-wrap: balance;
 }
@@ -65,12 +52,13 @@
 }
 
 .launch .launch-start {
-  min-block-size: 52px;
-  padding: 10px 20px;
-  border-radius: 12px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 1.2rem;
+  min-block-size: 56px;
+  padding: 10px var(--space-32);
+  border: 0;
+  border-radius: var(--radius-action);
+  background: var(--color-action);
+  color: var(--color-action-ink);
+  font: var(--type-button);
 }
 
 @media (hover: hover) {
@@ -81,18 +69,18 @@
 
 .launch .launch-new {
   align-self: flex-start;
-  padding: 6px 8px;
-  border-radius: 8px;
+  padding: 10px var(--space-4);
+  border: 0;
   background: transparent;
-  color: var(--muted);
-  font-size: 1rem;
+  color: var(--color-paper);
+  font: var(--type-link);
   text-decoration: underline;
-  text-underline-offset: .2em;
+  text-underline-offset: 4px;
 }
 
 @media (hover: hover) {
   .launch .launch-new:hover {
-    color: var(--text);
+    text-decoration-thickness: 2px;
   }
 }
 
@@ -137,12 +125,6 @@
     padding-block: max(48px, env(safe-area-inset-top)) max(48px, env(safe-area-inset-bottom));
   }
 
-  .launch .launch-brand {
-    --mark: 72px;
-    margin-block-end: calc(var(--mark) / 2 - 12px);
-    font-size: 1.375rem;
-  }
-
   .launch h1 {
     margin-block-start: 12px;
     font-size: clamp(2.6875rem, 5.6vw, 4.5625rem);
@@ -158,7 +140,7 @@
   }
 
   .launch .launch-start {
-    min-inline-size: 200px;
+    min-inline-size: 240px;
   }
 
   .launch .lead-art {

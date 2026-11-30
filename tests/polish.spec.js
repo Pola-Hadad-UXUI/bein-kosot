@@ -6,14 +6,17 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('the launch screen shows the stacked lockup from sheet 05ג', async ({ page }) => {
-  const mark = page.locator('.launch-mark');
-  await expect(mark).toBeVisible();
-  await expect(mark).toHaveAttribute('alt', '');
-  const markBox = await mark.boundingBox();
-  const nameBox = await page.locator('.launch-brand span').boundingBox();
-  expect(markBox.width).toBeGreaterThanOrEqual(20);
-  expect(markBox.y + markBox.height).toBeLessThanOrEqual(nameBox.y);
+test('the launch screen shows the brand name and the art', async ({ page }) => {
+  // The design brief drops the stacked lockup: the name is a label line and the art carries the identity.
+  await expect(page.locator('.launch-mark')).toHaveCount(0);
+  await expect(page.locator('.launch-brand')).toBeVisible();
+  await expect(page.locator('.launch-brand')).toHaveText('בין כוסות');
+  const art = page.locator('.lead-art .art-pair img').first();
+  await expect(art).toBeVisible();
+  expect(await art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  const box = await page.locator('.lead-art').boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(240);
+  expect(box.height).toBeGreaterThanOrEqual(180);
 });
 
 test('the speaker stands out from the listener', async ({ page }) => {
