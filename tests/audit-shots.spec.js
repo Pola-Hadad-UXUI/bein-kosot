@@ -1,10 +1,12 @@
 // Not a regression test: screenshots of every screen for a visual audit. Run with AUDIT=<dir>.
 const { test } = require('@playwright/test');
-const { tapAction, onboard, drawSpread } = require('./helpers');
+const { tapAction, drawSpread, KEY } = require('./helpers');
 test.skip(!process.env.AUDIT, 'screenshots only on request');
+
 test('every screen', async ({ page }, info) => {
   const shot = name => page.screenshot({ path: `${process.env.AUDIT}/${info.project.name}-${name}.png` });
   await page.goto('/');
+  await shot('00-launch');
   await tapAction(page, 'open-game');
   await shot('01-names');
   await page.locator('[data-name-index="0"]').fill('דנה');
@@ -18,15 +20,60 @@ test('every screen', async ({ page }, info) => {
   await drawSpread(page);
   await shot('04-draw');
   await page.locator('button[data-action="reveal"][data-id="c1_s1"]').tap();
+  await page.waitForTimeout(300);
+  await shot('05-card-spectrum');
+  await tapAction(page, 'hint');
+  await shot('05b-card-spectrum-hint-open');
   await page.locator('#spectrum').fill('80');
   await tapAction(page, 'complete');
   await page.waitForTimeout(450);
   await page.locator('button[data-action="reveal"]:visible').first().tap();
-  await page.waitForTimeout(200);
-  await shot('05-card-2');
+  await page.waitForTimeout(300);
+  await shot('06-card-2');
+  await tapAction(page, 'rail');
+  await shot('07-map');
   await tapAction(page, 'finish-ask');
-  await shot('06-finish-dialog');
+  await shot('08-finish-dialog');
   await tapAction(page, 'finish');
   await page.waitForTimeout(200);
-  await shot('07-summary');
+  await shot('09-summary');
 });
+
+// Each card type, seeded straight into an open card.
+const cards = [
+  ['question', 0, 'c1_1'],
+  ['guess', 0, 'c1_2'],
+  ['wordpick', 0, 'c1_4'],
+  ['imagery', 1, 'c2_img1'],
+  ['relief', 3, 'c4_b1', { depth: 'full' }],
+  ['deep', 3, 'c4_1', { depth: 'full' }],
+  ['soft', 3, 'c4_1', { depth: 'soft', soften: true }],
+];
+const sizes = [null, { width: 820, height: 1180 }, { width: 1366, height: 1024 }];
+
+for (const size of sizes) {
+  test(`card types ${size ? `${size.width}x${size.height}` : 'project size'}`, async ({ page }, info) => {
+    if (size && info.project.name !== 'ipad-landscape') test.skip();
+    if (size) await page.setViewportSize(size);
+    const prefix = size ? `${size.width}x${size.height}` : info.project.name;
+    await page.goto('/');
+    for (const [kind, act, id, extra = {}] of cards) {
+      const state = {
+        names: ['דנה', 'רוני'], agreed: [true, true, true], pace: 5, address: 'f', screen: 'game', step: 3,
+        act, phase: 'card', current: id, seen: [id], ...extra,
+      };
+      await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ version: 1, state })]);
+      await page.goto('/?play=1');
+      await page.waitForTimeout(350);
+      await page.screenshot({ path: `${process.env.AUDIT}/${prefix}-card-${kind}.png` });
+    }
+    if (size) {
+      const state = { names: ['דנה', 'רוני'], agreed: [true, true, true], screen: 'game', step: 3, act: 0, phase: 'intro' };
+      await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ version: 1, state })]);
+      await page.goto('/?play=1');
+      await page.screenshot({ path: `${process.env.AUDIT}/${prefix}-gate.png` });
+      await drawSpread(page);
+      await page.screenshot({ path: `${process.env.AUDIT}/${prefix}-draw.png` });
+    }
+  });
+}

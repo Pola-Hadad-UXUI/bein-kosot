@@ -54,6 +54,8 @@ let noticeTimer;
 let returnFocus;
 // A second tap on "לבחירת קלף" or "סיימתי לדבר" lands on the card that replaces it.
 let revealReadyAt = 0;
+// Only a newly revealed card plays the reveal motion, not every re-render of it.
+let revealMotion = false;
 let storageWarned = false;
 
 function persist() {
@@ -184,10 +186,20 @@ function show(position = 'keep') {
 
 function renderHeader() {
   header.innerHTML = `<div class="brand">
-    ${state.screen === 'onboard' ? '' : '<span class="brand-mark"><img src="assets/game/art/brand-mark.svg?v=2" alt="" width="30" height="30"></span>'}
+    ${state.screen === 'onboard' ? '' : '<span class="brand-mark"><img src="assets/game/art/brand-mark.svg?v=2" alt="" width="28" height="28"></span>'}
     <strong class="brand-name">${gameName}</strong>
-    </div>${state.screen === 'game' ? `<div class="header-tools">
-    ${button('רגע של שקט', 'pause', 'ghost header-pause')}</div>` : ''}`;
+    </div>${state.screen === 'game' ? `${actProgress()}
+    <div class="header-tools">${button('רגע של שקט', 'pause', 'quiet-link header-pause')}</div>` : ''}`;
+}
+
+// The act progress in the header is also the button that opens the map.
+function actProgress() {
+  const chapter = chapterAt();
+  return `<button class="act-progress" type="button" data-action="rail" aria-expanded="${railOpen}" aria-controls="game-rail">
+    <span class="act-symbols" aria-hidden="true">${chapters.map((item, index) =>
+      `<img class="act-symbol${index === state.act ? ' is-current' : ''}" src="assets/game/icons/${chapterSymbols[index]}.svg" alt="" width="20" height="20">`).join('')}</span>
+    <span class="act-label">מערכה ${state.act + 1} מתוך ${chapters.length} · ${cardText(chapter.shortTitle || chapter.title)}</span>
+  </button>`;
 }
 
 function stepper() {
@@ -261,8 +273,8 @@ function cardAt() {
 
 function turnRoles() {
   return `<div class="turn-roles" role="group" aria-label="התפקידים בתור הזה">
-    <span class="role-chip role-speaker"><small>${roleName('speak')}</small><bdi>${escape(nameFor(state.turn))}</bdi></span>
-    <span class="role-chip"><small>${roleName('listen')}</small><bdi>${escape(nameFor(1 - state.turn))}</bdi></span>
+    <span class="role-chip role-speaker"><bdi>${escape(nameFor(state.turn))}</bdi> <small>${roleName('speak')}</small></span>
+    <span class="role-chip role-listener"><bdi>${escape(nameFor(1 - state.turn))}</bdi> <small>${roleName('listen')}</small></span>
   </div>`;
 }
 
@@ -289,23 +301,26 @@ function railControls() {
 function renderGame() {
   const chapter = chapterAt();
   const card = cardAt();
-  app.innerHTML = `<div class="game-layout">
-    <div class="mobile-tools">${button('מפת המערכות', 'rail', 'ghost',
-      `aria-expanded="${railOpen}" aria-controls="game-rail"`)}
-      ${button(`לשון פנייה <small>${addressModes[state.address]}</small>`, 'language', 'ghost')}</div>
-    <aside id="game-rail" class="game-rail" data-open="${railOpen}" aria-label="מפת המערכות והגדרות">${mapMarkup()}</aside>
-    <section class="stage" aria-label="שולחן המשחק">
-      <div class="stage-top"><div class="stage-context">
-        <span class="eyebrow">מערכה ${state.act + 1} מתוך ${chapters.length}</span>
-        <span>${cardText(chapter.shortTitle || chapter.title)}</span></div>
-        ${['draw', 'card'].includes(state.phase) ? turnRoles() : ''}
-      </div>
-      ${stageMarkup(chapter, card)}
-    </section>
-    <aside class="hint-panel" aria-label="קצה חוט ורמז הקשבה">${hintMarkup(card)}</aside>
-    <div class="mobile-utilities" aria-label="אפשרויות המשחק">
-      ${state.phase === 'card' ? button('לשמור תובנה', 'note', 'chip') : ''}${railControls()}
-    </div>
+  const onCard = state.phase === 'card' && card;
+  app.innerHTML = `<div class="game-layout" data-phase="${escape(state.phase)}">
+    <aside id="game-rail" class="game-rail" data-open="${railOpen}" tabindex="-1" aria-label="מפת המערכות והגדרות">${mapMarkup()}</aside>
+    <div class="rail-scrim" aria-hidden="true"></div>
+    ${['draw', 'card'].includes(state.phase) ? `<div class="turn-line">${turnRoles()}</div>` : ''}
+    <section class="stage" aria-label="שולחן המשחק">${stageMarkup(chapter, card)}</section>
+    ${onCard ? `<div class="table-aids">
+      <aside class="hint-panel" aria-label="קצה חוט ורמז הקשבה">${hintMarkup(card)}</aside>
+      ${inlineDepthMarkup(chapter)}
+    </div>${deckMarkup(chapter)}` : ''}
+  </div>`;
+}
+
+// The act's remaining cards, face down beside the open one.
+function deckMarkup(chapter) {
+  const left = chapter.cards.filter(card => !state.seen.includes(card.id)).length;
+  if (!left) return '<div class="table-deck" aria-hidden="true"></div>';
+  return `<div class="table-deck">
+    <div class="deck-backs" aria-hidden="true"><span class="deck-back"></span><span class="deck-back"></span></div>
+    <p class="deck-count">${left === 1 ? 'עוד קלף אחד במערכה' : `עוד ${left} קלפים במערכה`}</p>
   </div>`;
 }
 
@@ -329,8 +344,8 @@ function chapterIntro(chapter) {
     ${deep ? `<p>${depthApproved ? 'שני הצדדים הסכימו להעמיק.' : 'אפשר לבחור שאלות קלות יותר או לפתוח שאלות אישיות בהסכמה של שני הצדדים.'}</p>
       <div class="actions depth-paths">
       ${depthApproved ? button('לבחירת קלף', 'draw', 'primary') : ''}
-      ${button('להמשיך בשאלות רכות', 'depth-soft')}
-      ${depthApproved ? '' : button('לבדוק אם מתאים להעמיק', 'depth-ask')}
+      ${button('להמשיך בשאלות רכות', 'depth-soft', depthApproved ? 'quiet-link' : 'primary')}
+      ${depthApproved ? '' : button('לבדוק אם מתאים להעמיק', 'depth-ask', 'quiet-link')}
       ${button('למערכה הבאה', 'depth-pass', 'quiet-link')}</div>` :
     `<div class="actions">${button('לבחירת קלף', 'draw', 'primary')}</div>`}
     </article>`;
@@ -362,30 +377,32 @@ function checkpoint(chapter) {
     <h1 tabindex="-1" data-focus>${title}</h1>
     <p>${more ? 'אפשר לעצור כאן עם מה שכבר עלה, או להישאר לעוד שאלה אחת.' : 'אפשר לקחת רגע לפני שממשיכים.'}</p>
     <div class="actions">${button(last ? 'לסיכום הערב' : 'למערכה הבאה', 'next-act', 'primary')}
-    ${more ? button('עוד קלף במערכה הזאת', 'draw') : ''}</div></article>`;
+    ${more ? button('עוד קלף במערכה הזאת', 'draw', 'quiet-link') : ''}</div></article>`;
 }
 
 function openCard(chapter, card) {
   const wording = state.soften && card.softAlt ? card.softAlt : card;
   const labels = { spectrum: 'קלף סקאלה', imagery: 'קלף דימוי', wordpick: 'קלף מילים', guess: 'קלף ניחוש', relief: 'רגע של אוויר', deep: state.soften ? 'זווית רכה' : 'קלף עומק' };
-  return `<article class="open-card" data-kind="${escape(card.kind)}">
-    <div class="card-top"><span>${systemIcon(state.act)} ${labels[card.kind] || 'קלף שיחה'}</span>
-      <span>${cardText(card.cue)}</span></div>
+  const motion = revealMotion ? ' is-revealed' : '';
+  revealMotion = false;
+  return `<article class="open-card${motion}" data-kind="${escape(card.kind)}">
+    <div class="card-head" aria-hidden="true"><img class="card-head-symbol" src="assets/game/icons/${chapterSymbols[state.act]}.svg" alt="" width="160" height="160"></div>
     <div class="card-content">
+    <p class="card-top">${systemIcon(state.act)}<span>${labels[card.kind] || 'קלף שיחה'}</span><span>${cardText(card.cue)}</span></p>
     <h1 class="card-title" tabindex="-1" data-focus>${cardText(wording.q)}</h1>
     ${wording.sub ? `<p class="card-instruction">${cardText(wording.sub)}</p>` : ''}
     <div class="card-quick-actions">
-      ${button('לדלג בלי להסביר', 'skip', 'quiet-link card-skip')}
-      ${button('קצה חוט', 'mobile-hint', 'chip mobile-card-hint', 'aria-haspopup="dialog"')}
+      ${button('קצה חוט', 'mobile-hint', 'quiet-link mobile-card-hint', 'aria-haspopup="dialog"')}
     </div>
     ${widgetMarkup(card)}</div>
     <div class="card-actions">
-      ${card.softAlt && !state.soften ? button('זווית רכה יותר', 'soften', 'chip') : ''}
-      ${button('לשמור תובנה', 'note', 'chip card-note')}
+      ${button('לשמור תובנה', 'note', 'quiet-link card-note')}
+      ${card.softAlt && !state.soften ? button('זווית רכה יותר', 'soften', 'quiet-link card-soften') : ''}
+      ${button('לדלג בלי להסביר', 'skip', 'quiet-link card-skip')}
     </div>
   </article><div class="stage-actions">
-    ${button('סיימתי לדבר', 'complete', 'primary')}${button('להחליף תור', 'turn', 'secondary')}
-  </div>${inlineDepthMarkup(chapter)}`;
+    ${button('סיימתי לדבר', 'complete', 'primary')}${button('להחליף תור', 'turn', 'quiet-link')}
+  </div>`;
 }
 
 function depthChoiceFields(choices, attribute, label) {
@@ -411,7 +428,7 @@ function inlineDepthMarkup(chapter) {
     </fieldset>
     <div class="inline-depth-footer">
       <p id="inline-depth-status" role="status">${inlineDepthStatus()}</p>
-      ${button('לשכבת העומק', 'inline-depth-full', 'secondary', `aria-describedby="inline-depth-status" ${agreed ? '' : 'disabled'}`)}
+      ${button('לשכבת העומק', 'inline-depth-full', 'quiet-link', `aria-describedby="inline-depth-status" ${agreed ? '' : 'disabled'}`)}
     </div>
   </section>`;
 }
@@ -427,7 +444,7 @@ function widgetMarkup(card) {
       <input id="spectrum" type="range" min="0" max="100" step="1" value="${value}" dir="ltr"
         aria-describedby="spectrum-start spectrum-end" aria-valuetext="${escape(spectrumText(card, value))}">
       <div class="spectrum-labels" dir="ltr"><span dir="rtl" id="spectrum-start">${cardText(card.leftLabel)}</span><span dir="rtl" id="spectrum-end">${cardText(card.rightLabel)}</span></div>
-      ${!state.selection ? button('זה המקום שלי כרגע', 'range-confirm', 'chip') : ''}
+      ${!state.selection ? button('זה המקום שלי כרגע', 'range-confirm', 'quiet-link range-confirm') : ''}
       <div id="widget-feedback" aria-live="polite">${selectionMarkup(card)}</div></div>`;
   }
   const choices = card.kind === 'imagery' ? card.images : card.kind === 'wordpick' ? card.words :
@@ -489,7 +506,7 @@ function hintMarkup(card, mobile = false) {
   const optionsId = mobile ? 'mobile-hint-options' : 'hint-options';
   return `${mobile ? '' : `<div class="hint-heading"><div><p class="eyebrow">מרחב למילים</p><h2>קצה חוט</h2></div></div>`}
     <p class="hint-empty">${active ? emphasis : t(emphasis, 'כאן יחכו לכם דרכים להתחיל לענות, כשהקלף ייפתח.', 'כאן יופיעו דרכים להתחיל לענות, כשהקלף ייפתח.')}</p>
-    ${!mobile && active && starters.length ? button(state.hintOpen ? 'להסתיר התחלות משפט' : 'לפתוח התחלות משפט', 'hint', 'hint-toggle secondary',
+    ${!mobile && active && starters.length ? button(state.hintOpen ? 'להסתיר התחלות משפט' : 'לפתוח התחלות משפט', 'hint', 'hint-toggle quiet-link',
       `aria-expanded="${state.hintOpen}" aria-controls="${optionsId}"`) : ''}
     ${(mobile || state.hintOpen) && active && starters.length ? `<div id="${optionsId}" class="hint-options">${starters.map((starter, index) =>
       button(cardText(starter.label), 'starter', 'hint-choice', `data-index="${index}" aria-pressed="${state.hint === index}"`)).join('')}
@@ -607,6 +624,17 @@ function closeDialog(restoreFocus = true) {
   returnFocus = null;
 }
 
+// The map is a panel over the table at every size; the header's act progress opens it.
+function setRail(open, moveFocus = true) {
+  railOpen = open;
+  const rail = app.querySelector('#game-rail');
+  if (rail) rail.dataset.open = String(open);
+  for (const toggle of header.querySelectorAll('[data-action="rail"]')) toggle.setAttribute('aria-expanded', String(open));
+  if (!moveFocus) return;
+  if (open) rail?.focus({ preventScroll: true });
+  else header.querySelector('[data-action="rail"]')?.focus({ preventScroll: true });
+}
+
 function begin() {
   state.screen = 'game';
   state.phase = 'intro';
@@ -649,6 +677,7 @@ function reveal(id) {
   state.seen.push(card.id);
   state.soften = state.depth === 'soft' && Boolean(card.softAlt);
   state.phase = 'card';
+  revealMotion = true;
   show('top');
 }
 
@@ -763,11 +792,7 @@ const actions = {
   },
   advance() { state.step++; show('top'); },
   back() { if (state.step > 1) { state.step--; show('top'); } },
-  rail(trigger) {
-    railOpen = !railOpen;
-    app.querySelector('#game-rail').dataset.open = String(railOpen);
-    trigger.setAttribute('aria-expanded', String(railOpen));
-  },
+  rail() { setRail(!railOpen); },
   language(trigger) { openDialog('language', trigger); },
   pause(trigger) { openDialog('pause', trigger); },
   notes(trigger) { openDialog('notes', trigger); },
@@ -850,6 +875,10 @@ const actions = {
 };
 
 document.addEventListener('click', event => {
+  if (event.target.closest('.rail-scrim')) {
+    setRail(false);
+    return;
+  }
   const trigger = event.target.closest('button[data-action]');
   if (trigger) actions[trigger.dataset.action]?.(trigger);
 });
@@ -896,9 +925,8 @@ document.addEventListener('change', event => {
   if (field.name === 'address') {
     state.address = field.value;
     if (dialog.open) {
-      const section = returnFocus?.closest('.mobile-utilities, .mobile-tools, .game-rail')?.classList[0] || 'game-rail';
       show();
-      returnFocus = app.querySelector(`.${section} [data-action="language"]`);
+      returnFocus = app.querySelector('.game-rail [data-action="language"]');
       dialog.querySelector('#dialog-example').textContent = addressExample();
     } else {
       app.querySelector('#setup-title').textContent = t('עם מי הערב הזה?', 'עם מי הערב הזה?', 'איך נעים להתחיל?');
@@ -928,14 +956,10 @@ dialog.addEventListener('cancel', event => {
   closeDialog();
 });
 
-app.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !railOpen || dialog.open) return;
-  const toggle = app.querySelector('[data-action="rail"]');
-  if (!toggle?.getClientRects().length) return;
-  if (event.target !== toggle && !event.target.closest('#game-rail')) return;
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !railOpen || dialog.open || app.hidden) return;
   event.preventDefault();
-  actions.rail(toggle);
-  toggle.focus();
+  setRail(false);
 });
 
 skipLink.addEventListener('click', event => {
