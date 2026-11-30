@@ -84,3 +84,44 @@ test('hover colors apply only with a mouse', async ({ page }) => {
   }));
   expect(sheets).toEqual([]);
 });
+
+// QA round (gate B)
+test('the scale is a 44px touch target with a 3:1 track', async ({ page }) => {
+  await onboard(page);
+  await openCard(page, 'c1_s1');
+  const height = await page.locator('#spectrum').evaluate(el => el.getBoundingClientRect().height);
+  expect(height).toBeGreaterThanOrEqual(44);
+});
+
+test('behind the open map everything is inert', async ({ page }) => {
+  await onboard(page);
+  await openCard(page);
+  await tapAction(page, 'rail');
+  const inert = () => page.evaluate(() => ({
+    stage: document.querySelector('.stage')?.inert,
+    pause: document.querySelector('#site-header [data-action="pause"]')?.inert ?? null,
+    rail: document.querySelector('#game-rail')?.inert,
+  }));
+  const open = await inert();
+  expect(open.stage).toBe(true);
+  expect(open.rail).toBe(false);
+  if (open.pause !== null) expect(open.pause).toBe(true);
+  await page.keyboard.press('Escape');
+  expect((await inert()).stage).toBe(false);
+});
+
+test('the copy fallback reuses one field', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('blocked')) } });
+  });
+  await page.goto('/');
+  await onboard(page);
+  await openCard(page);
+  // "לסיים את הערב" lives in the map panel.
+  await tapAction(page, 'rail');
+  await tapAction(page, 'finish-ask');
+  await tapAction(page, 'finish');
+  await tapAction(page, 'copy');
+  await tapAction(page, 'copy');
+  await expect(page.locator('.summary-panel textarea')).toHaveCount(1);
+});

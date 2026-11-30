@@ -65,7 +65,8 @@ function persist() {
     // Keep an active game playable in private or constrained browser contexts, and say so once.
     if (!storageWarned && !app.hidden) {
       storageWarned = true;
-      notify('השמירה לא זמינה כאן, ולכן ההתקדמות לא תישמר אחרי סגירה. אפשר להמשיך לשחק.', 6000);
+      // Wait a beat: a live region that was just un-hidden may not announce a same-tick change.
+      setTimeout(() => notify('השמירה לא זמינה כאן, ולכן ההתקדמות לא תישמר אחרי סגירה. אפשר להמשיך לשחק.', 6000), 150);
     }
   }
 }
@@ -151,7 +152,11 @@ function notify(message, duration = 2400) {
   clearTimeout(noticeTimer);
   announcement.textContent = message;
   announcement.classList.add('shown');
-  noticeTimer = setTimeout(() => announcement.classList.remove('shown'), duration);
+  noticeTimer = setTimeout(() => {
+    announcement.classList.remove('shown');
+    // Clear after the fade, so a screen reader reaching the end of the page does not read an old notice.
+    noticeTimer = setTimeout(() => { announcement.textContent = ''; }, 400);
+  }, duration);
 }
 
 // Keep the iPad screen on during a game; a refusal is fine (the frame or browser may not allow it).
@@ -183,6 +188,7 @@ function show(position = 'keep') {
   if (state.screen === 'onboard') renderOnboard();
   if (state.screen === 'game') renderGame();
   if (state.screen === 'summary') renderSummary();
+  applyRailInert();
   persist();
 
   if (position === 'top') {
@@ -653,10 +659,21 @@ function setRail(open, moveFocus = true) {
   const rail = app.querySelector('#game-rail');
   if (rail) rail.dataset.open = String(open);
   for (const toggle of header.querySelectorAll('[data-action="rail"]')) toggle.setAttribute('aria-expanded', String(open));
+  applyRailInert();
   if (!moveFocus) return;
   // Start at the panel's heading, so the map is announced before its controls.
   if (open) rail?.querySelector('#rail-heading')?.focus({ preventScroll: true });
   else header.querySelector('[data-action="rail"]')?.focus({ preventScroll: true });
+}
+
+// While the map is open, everything behind its scrim is inert, so Tab stays inside the panel.
+function applyRailInert() {
+  const rail = app.querySelector('#game-rail');
+  const open = railOpen && Boolean(rail);
+  if (rail?.parentElement) {
+    for (const element of rail.parentElement.children) if (element !== rail) element.inert = open;
+  }
+  for (const control of header.querySelectorAll('a, button')) if (control.dataset.action !== 'rail') control.inert = open;
 }
 
 function begin() {
@@ -800,10 +817,14 @@ async function copySummary() {
     await navigator.clipboard.writeText(lines.join('\n'));
     notify('הסיכום הועתק.');
   } catch {
-    const input = document.createElement('textarea');
+    // Reuse the fallback field, so repeated presses do not stack copies.
+    let input = app.querySelector('.summary-panel textarea');
+    if (!input) {
+      input = document.createElement('textarea');
+      input.setAttribute('aria-label', 'סיכום להעתקה');
+      app.querySelector('.summary-panel').append(input);
+    }
     input.value = lines.join('\n');
-    input.setAttribute('aria-label', 'סיכום להעתקה');
-    app.querySelector('.summary-panel').append(input);
     input.focus();
     input.select();
     notify('הסיכום מסומן למטה. אפשר להעתיק אותו בלחיצה ארוכה.');
