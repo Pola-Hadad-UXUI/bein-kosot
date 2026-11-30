@@ -391,7 +391,7 @@ function checkpoint(chapter) {
     <h1 tabindex="-1" data-focus>${title}</h1>
     <p>${more ? 'אפשר לעצור כאן עם מה שכבר עלה, או להישאר לעוד שאלה אחת.' : 'אפשר לקחת רגע לפני שממשיכים.'}</p>
     <div class="actions">${button(last ? 'לסיכום הערב' : 'למערכה הבאה', 'next-act', 'primary')}
-    ${more ? button('עוד קלף במערכה הזאת', 'draw', 'quiet-link') : ''}</div></article>`;
+    ${more ? button('לפתוח עוד קלף', 'draw', 'quiet-link') : ''}</div></article>`;
 }
 
 function openCard(chapter, card) {

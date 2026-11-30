@@ -32,6 +32,8 @@
   --color-action-ink: #242124;
   --color-rule-paper: rgb(36 33 36 / .12);
   --color-rule-table: rgb(250 242 230 / .12);
+  /* Field edges need 3:1 against table-raised (WCAG 1.4.11). */
+  --color-rule-input: rgb(185 173 166 / .6);
   --color-focus: var(--color-paper);
   --color-focus-paper: #704275;
 
@@ -324,7 +326,7 @@ body[data-screen="onboard"] #app { padding-block-start: var(--space-8); }
   inline-size: 100%;
   min-block-size: 52px;
   padding: var(--space-12) var(--space-16);
-  border: 1px solid var(--color-rule-table);
+  border: 1px solid var(--color-rule-input);
   border-radius: var(--radius-input);
   background: var(--color-table-raised);
   color: var(--color-paper);
@@ -724,6 +726,8 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
 }
 .inline-depth .agreement input[type="checkbox"]:checked { border-color: var(--color-paper); background: var(--color-paper); }
 .inline-depth .agreement input[type="checkbox"]:checked::before { background: var(--color-ink); inline-size: 11px; block-size: 9px; }
+/* Consent is two circles everywhere, inline and in the depth dialog. */
+.depth-choice .agreement input[type="checkbox"] { border-radius: 50%; }
 .inline-depth-footer { display: grid; justify-items: start; gap: var(--space-4); }
 .inline-depth-footer .quiet-link { padding-inline: 0; }
 /* The link to the depth layer appears once both sides agreed. */
@@ -806,7 +810,7 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
   min-block-size: 160px;
   margin-block-start: var(--space-16);
   padding: var(--space-12) var(--space-16);
-  border: 1px solid var(--color-rule-table);
+  border: 1px solid var(--color-rule-input);
   border-radius: var(--radius-input);
   background: var(--color-table-raised);
   color: var(--color-paper);
