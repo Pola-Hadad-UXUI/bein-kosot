@@ -4,6 +4,8 @@ const { expect } = require('@playwright/test');
 const KEY = 'bein-kosot-table-v3';
 // A tap guard ignores reveals for 350ms after a spread is drawn.
 const DRAW_SETTLE = 450;
+// The first "סיימתי לדבר" passes the turn; taps in the next 600ms are ignored.
+const PASS_SETTLE = 650;
 
 const saved = page => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.state, KEY);
 
@@ -37,6 +39,14 @@ async function openCard(page, id) {
   return cardId;
 }
 
+// Both partners answer a card: the first press passes the turn on the same card, the second closes it.
+async function finishCard(page) {
+  await tapAction(page, 'complete');
+  await page.waitForTimeout(PASS_SETTLE);
+  await tapAction(page, 'complete');
+  await page.waitForTimeout(DRAW_SETTLE);
+}
+
 async function jumpToAct(page, index) {
   // The act map is a side rail in landscape and a toggle in portrait.
   const target = page.locator(`button[data-action="jump-ask"][data-index="${index}"]:visible`);
@@ -64,4 +74,4 @@ async function seed(page, value) {
   await page.reload();
 }
 
-module.exports = { KEY, saved, tapAction, onboard, drawSpread, openCard, jumpToAct, giveConsent, doubleTap, seed };
+module.exports = { KEY, PASS_SETTLE, saved, tapAction, onboard, drawSpread, openCard, finishCard, jumpToAct, giveConsent, doubleTap, seed };

@@ -24,7 +24,7 @@ function initialState() {
   return {
     address: defaultAddress, names: ['', ''], agreed: [false, false, false], pace: defaultPace,
     screen: 'onboard', step: 1, act: 0, phase: 'intro', turn: 0,
-    seen: [], completed: [], current: null, offered: [], count: 0, depth: null,
+    seen: [], completed: [], current: null, offered: [], count: 0, depth: null, spoke: 0,
     soften: false, hint: null, hintOpen: false, selection: null, notes: [], picks: [], actProgress: {},
   };
 }
@@ -54,6 +54,8 @@ let noticeTimer;
 let returnFocus;
 // A second tap on "לבחירת קלף" or "סיימתי לדבר" lands on the card that replaces it.
 let revealReadyAt = 0;
+// A second tap on "סיימתי לדבר" right after it passed the turn must not close the card.
+let passReadyAt = 0;
 // Only a newly revealed card plays the reveal motion, not every re-render of it.
 let revealMotion = false;
 let storageWarned = false;
@@ -428,7 +430,7 @@ function openCard(chapter, card) {
       ${button('לדלג בלי להסביר', 'skip', 'quiet-link card-skip')}
     </div>
   </article><div class="stage-actions">
-    ${button('סיימתי לדבר', 'complete', 'primary')}${button('להחליף תור', 'turn', 'quiet-link')}
+    ${button(state.spoke ? 'סיימנו · לקלף הבא' : 'סיימתי לדבר', 'complete', 'primary')}${button('להחליף תור', 'turn', 'quiet-link')}
   </div>`;
 }
 
@@ -685,6 +687,7 @@ function begin() {
 function clearCard() {
   inlineDepthChoices = [false, false];
   state.current = null;
+  state.spoke = 0;
   state.soften = false;
   state.hint = null;
   state.hintOpen = false;
@@ -724,9 +727,12 @@ function reveal(id) {
 
 function endCard(answered) {
   inlineDepthChoices = [false, false];
+  // When both spoke, the turn already passed once on this card, so the partner who answered second opens the next one.
+  const passed = state.spoke > 0;
+  state.spoke = 0;
   if (answered) {
     state.count++;
-    state.turn = 1 - state.turn;
+    if (!passed) state.turn = 1 - state.turn;
   } else {
     const skipped = cardAt().id;
     state.picks = state.picks.filter(pick => pick.key !== skipped + ':choice' && pick.key !== skipped + ':starter');
@@ -751,14 +757,14 @@ function nextAct() {
 }
 
 function changeAct(index, afterChange = () => show('top')) {
-  const progressFields = ['phase', 'current', 'offered', 'count', 'depth', 'soften', 'hint', 'hintOpen', 'selection'];
+  const progressFields = ['phase', 'current', 'offered', 'count', 'depth', 'soften', 'hint', 'hintOpen', 'selection', 'spoke'];
   state.actProgress[state.act] = {
     ...Object.fromEntries(progressFields.map(field => [field, state[field]])),
     turn: state.turn,
   };
   const saved = state.actProgress[index] || initialState();
   if (state.actProgress[index]) state.turn = saved.turn;
-  for (const field of progressFields) state[field] = saved[field];
+  for (const field of progressFields) state[field] = saved[field] ?? initialState()[field];
   state.act = index;
   railOpen = false;
   inlineDepthChoices = [false, false];
@@ -878,7 +884,20 @@ const actions = {
   draw,
   reveal(trigger) { reveal(trigger.dataset.id); },
   'next-act': nextAct,
-  complete() { endCard(true); },
+  complete() {
+    if (state.phase !== 'card' || performance.now() < passReadyAt) return;
+    if (state.spoke) {
+      endCard(true);
+      return;
+    }
+    // The opener finished: the partner answers the same card.
+    state.spoke = 1;
+    state.turn = 1 - state.turn;
+    passReadyAt = performance.now() + 600;
+    show();
+    app.querySelector('[data-action="complete"]')?.focus({ preventScroll: true });
+    notify(`התור של ${nameFor(state.turn)}`);
+  },
   skip() { endCard(false); },
   soften() { state.soften = true; state.hint = null; show('top'); },
   turn() {
