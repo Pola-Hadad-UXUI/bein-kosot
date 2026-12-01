@@ -1,0 +1,494 @@
+<title>ערבי ניסיון</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap">
+<style>
+/* Layout: the page is the game's table — charcoal ground, each evening a paper card, findings as quiet ruled lists. */
+:root {
+  color-scheme: dark;
+  --table: #242124;
+  --table-raised: #2e292c;
+  --paper: #faf2e6;
+  --paper-deep: #f0e2cf;
+  --ink: #242124;
+  --ink-muted: #6e6266;
+  --text-muted: #b9ada6;
+  --rule-table: rgb(250 242 230 / .14);
+  --rule-paper: rgb(36 33 36 / .12);
+  --sev-high: #f0a091;
+  --sev-mid: #e3c57e;
+  --sev-low: #a9b4c4;
+  --font: "Heebo", "Arial Hebrew", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--table);
+  color: var(--paper);
+  font: 400 17px/1.65 var(--font);
+  -webkit-text-size-adjust: 100%;
+}
+.wrap {
+  max-width: 1080px;
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3, p, ul, ol, figure, blockquote { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+a { color: inherit; }
+.muted { color: var(--text-muted); }
+
+/* Opening */
+.opening { display: grid; gap: 20px; padding-block: 56px 40px; }
+.eyebrow { font-weight: 500; font-size: 15px; color: var(--text-muted); letter-spacing: .01em; }
+h1 { font-size: clamp(40px, 7vw, 64px); line-height: 1.05; font-weight: 700; }
+.lede { font-size: 20px; line-height: 1.6; max-width: 62ch; }
+.sim {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 18px; border-radius: 14px;
+  background: var(--table-raised); color: var(--paper); font-size: 15px; max-width: 70ch;
+}
+.sim strong { white-space: nowrap; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.stat { border-top: 1px solid var(--rule-table); padding-top: 10px; }
+.stat b { display: block; font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { font-size: 14px; color: var(--text-muted); }
+
+section { padding-block: 40px; border-top: 1px solid var(--rule-table); }
+.section-head { display: grid; gap: 8px; margin-bottom: 28px; }
+h2 { font-size: 30px; line-height: 1.2; font-weight: 700; }
+.section-head p { max-width: 66ch; color: var(--text-muted); }
+
+/* Bottom line */
+.bottom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.bottom h3 { font-size: 18px; margin-bottom: 6px; }
+.bottom p { color: var(--text-muted); font-size: 16px; }
+
+/* Couple cards */
+.evenings { display: grid; gap: 40px; }
+.evening {
+  background: var(--paper); color: var(--ink);
+  border-radius: 24px; overflow: hidden;
+  box-shadow: 0 18px 40px -8px rgb(0 0 0 / .45);
+}
+.evening-head {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center;
+  background: var(--paper-deep); padding: 24px 32px;
+}
+.pair { position: relative; width: 64px; height: 52px; }
+.pair i { position: absolute; top: 0; width: 40px; height: 52px; border-radius: 50% 50% 46% 54% / 56% 52% 48% 44%; }
+.pair i:first-child { right: 0; background: var(--c1); }
+.pair i:last-child { left: 0; background: var(--c2); mix-blend-mode: multiply; }
+.evening-head h3 { font-size: 26px; line-height: 1.2; }
+.evening-head .who { font-size: 15px; color: var(--ink-muted); }
+.evening-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; padding: 28px 32px 32px; }
+.story { display: grid; gap: 12px; font-size: 16.5px; line-height: 1.7; }
+.story p b { font-variant-numeric: tabular-nums; font-weight: 700; }
+.side { display: grid; gap: 20px; align-content: start; }
+.metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--rule-paper); }
+.metrics div { padding: 10px 0; border-bottom: 1px solid var(--rule-paper); }
+.metrics dt { font-size: 14px; color: var(--ink-muted); }
+.metrics dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.quotes { display: grid; gap: 14px; }
+.quotes blockquote { font-size: 17px; line-height: 1.5; font-weight: 500; padding-inline-start: 14px; border-inline-start: 3px solid var(--c1); }
+.quotes cite { display: block; font-style: normal; font-weight: 400; font-size: 14px; color: var(--ink-muted); margin-top: 2px; }
+.verdict { font-size: 15px; color: var(--ink-muted); }
+.verdict b { color: var(--ink); }
+.strip {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 300px); gap: 16px;
+  overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 32px 28px; overscroll-behavior-x: contain;
+}
+.strip figure { scroll-snap-align: start; display: grid; gap: 8px; align-content: start; }
+.strip img { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 10px; display: block; box-shadow: 0 0 0 1px var(--rule-paper); background: var(--table); }
+.strip figcaption { font-size: 14px; line-height: 1.45; color: var(--ink-muted); }
+.strip-label { padding: 0 32px 10px; font-size: 14px; font-weight: 500; color: var(--ink-muted); }
+
+/* Friction list */
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+th, td { text-align: start; vertical-align: top; padding: 12px 10px; border-bottom: 1px solid var(--rule-table); }
+th { font-weight: 500; font-size: 14px; color: var(--text-muted); }
+td.n { font-variant-numeric: tabular-nums; color: var(--text-muted); width: 2.5em; }
+.frictions td:nth-child(2) { font-weight: 500; min-width: 14em; }
+.frictions td:nth-child(5) { color: var(--text-muted); min-width: 16em; }
+.who-hit { display: inline-flex; gap: 4px; }
+.who-hit span { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--ink); background: var(--paper); }
+.who-hit span.off { background: transparent; color: var(--text-muted); box-shadow: inset 0 0 0 1px var(--rule-table); }
+.sev { display: inline-block; white-space: nowrap; font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; color: var(--ink); }
+.sev.high { background: var(--sev-high); }
+.sev.mid { background: var(--sev-mid); }
+.sev.low { background: var(--sev-low); }
+.sev.watch { background: transparent; color: var(--paper); box-shadow: inset 0 0 0 1px var(--text-muted); }
+
+/* Matrix */
+.matrix td, .matrix th { min-width: 11em; font-size: 15px; }
+.matrix th[scope="row"] { color: var(--paper); font-weight: 700; font-size: 15px; min-width: 9em; }
+.matrix td:last-child { color: var(--paper); }
+
+/* Delights */
+.delights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; padding: 0; list-style: none; }
+.delights li { padding: 14px 0; border-bottom: 1px solid var(--rule-table); }
+.delights b { display: block; }
+.delights span { color: var(--text-muted); font-size: 15.5px; }
+
+/* Buckets */
+.buckets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.bucket h3 { font-size: 20px; margin-bottom: 4px; }
+.bucket .when { font-size: 14px; color: var(--text-muted); margin-bottom: 12px; }
+.bucket ul { padding: 0; list-style: none; display: grid; }
+.bucket li { padding: 10px 0; border-bottom: 1px solid var(--rule-table); font-size: 15.5px; }
+.bucket li small { display: block; color: var(--text-muted); font-size: 14px; }
+.status { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--paper); color: var(--ink); margin-inline-start: 6px; }
+
+.limits { display: grid; gap: 10px; padding-inline-start: 1.2em; max-width: 70ch; color: var(--text-muted); }
+footer { padding-block: 32px 56px; border-top: 1px solid var(--rule-table); color: var(--text-muted); font-size: 14px; }
+
+@media (max-width: 860px) {
+  .evening-body { grid-template-columns: 1fr; }
+  .bottom, .buckets { grid-template-columns: 1fr; }
+  .delights { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .evening-head, .evening-body { padding-inline: 20px; }
+  .strip, .strip-label { padding-inline: 20px; }
+  .metrics { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .strip { scroll-behavior: auto; } }
+</style>
+
+<div dir="rtl" lang="he">
+<div class="wrap">
+
+<header class="opening">
+  <p class="eyebrow">בין כוסות · QA עם שחקנים מדומים · 1 בדצמבר 2026</p>
+  <h1>ערבי ניסיון</h1>
+  <p class="lede">ארבעה זוגות בדויים פתחו את המשחק בפעם הראשונה ושיחקו בו ערב שלם. שישי, 21:30, אור צהוב ושתי כוסות, והאייפד שעון ביניהן לרוחב. הם שיחקו בגרסה 5 האמיתית, במנוע של Safari ובמגע. הם מילאו שמות, בחרו קלפים, ענו זה לזה, התלבטו אם להעמיק, ובאמצע נקטעו.</p>
+  <p class="sim"><strong>זו סימולציה.</strong> <span>הזוגות בדויים, ובכל זוג סוכן אחד גילם את שני הצדדים. השעון והתשובות לקלפים מדומים. מה שנמדד כאן הוא חיכוך: איפה המסך, הנוסח או הקצב הפריעו לשיחה. רגש אמיתי לא נמדד.</span></p>
+  <div class="stats">
+    <div class="stat"><b>4</b><span>ערבים מלאים, 6 סצנות בכל אחד</span></div>
+    <div class="stat"><b>5–8</b><span>דקות עד הקלף הראשון</span></div>
+    <div class="stat"><b>24</b><span>קלפים ששוחקו בסך הכול</span></div>
+    <div class="stat"><b>31</b><span>חיכוכים ביומן, 4 גבוהים</span></div>
+  </div>
+</header>
+
+<section aria-labelledby="bottom-title">
+  <div class="section-head">
+    <h2 id="bottom-title">השורה התחתונה</h2>
+    <p>הליבה עובדת. ארבעת הזוגות הגיעו לשיחה אמיתית, ואף ערב לא נחסם. החיכוך מתרכז בשני מעברים.</p>
+  </div>
+  <div class="bottom">
+    <div>
+      <h3>מה עובד</h3>
+      <p>הדילוג השקט, שאלת ההקשבה, ״קצה חוט״ והתחלות המשפט, ״זווית רכה״, וחזרה מדויקת לאותו קלף אחרי סגירה מלאה.</p>
+    </div>
+    <div>
+      <h3>סוף התור</h3>
+      <p>בכל ארבעת הזוגות ״סיימתי לדבר״ סגר את הקלף הראשון לפני שהצד השני ענה. ״להחליף תור״ התגלה רק בהמשך הערב.</p>
+    </div>
+    <div>
+      <h3>המעבר לעומק</h3>
+      <p>כולם הבינו ש״כל צד מסמן בנפרד״. אף אחד לא ציפה שההסכמה תוביל ל״מערכה 4 מתוך 5 · משקל שקט מהעבר״. ועל מסך משותף, הסימון הראשון גלוי לצד השני.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="evenings-title">
+  <div class="section-head">
+    <h2 id="evenings-title">ארבעה ערבים</h2>
+    <p>כל ערב נכתב מתוך היומן של הזוג ונבדק מול צילומי המסך. השעות מדומות.</p>
+  </div>
+
+  <div class="evenings">
+
+    <article class="evening" style="--c1:#fa6d5b; --c2:#d94b63" aria-labelledby="ev-a">
+      <div class="evening-head">
+        <div class="pair" aria-hidden="true"><i></i><i></i></div>
+        <div>
+          <h3 id="ev-a">נועה ואיתי · ״איך לא ידעתי את זה? שמונה חודשים!״</h3>
+          <p class="who">שמונה חודשים ביחד · לשון מעורבת · ערב מלא · בודק: פתיחה בלי הסבר, תור וסיבוב מסך</p>
+        </div>
+      </div>
+      <div class="evening-body">
+        <div class="story">
+          <p><b>21:30.</b> נועה לוחצת ״להתחיל יחד״ בלי לקרוא את השורה שמתחת. בשלב השמות איתי נעצר על ״משתתפת א׳״: ״אני משתתפת?״. נועה לוחצת ״מעורב״, והתוויות מתחלפות מיד. בהסכם המרחב היא נוגעת ב״להמשיך״ האפור, ולא קורה כלום.</p>
+          <p><b>21:35.</b> ״אני ראשונה!״ היא גוררת את הסקאלה ל״תנועה והתחדשות״: ״זה כאילו הוא מכיר אותי.״ אחרי שסיימה היא לוחצת על הכפתור הצהוב, והקלף נעלם. ״רגע. ואני?״, שואל איתי. רק בקלף השני הוא מגלה ש״להחליף תור״ משאיר את הקלף פתוח. באמצע נועה מרימה את האייפד, המסך מסתובב לאורך וחוזר, ושום דבר לא אובד.</p>
+          <p><b>21:58.</b> אחרי קלף ניחוש מתוק שניהם מסמנים ״מתאים לי להעמיק״. בשער כתוב ״מערכה 4 מתוך 5״. ״דיברנו על נועה ששרה באוטו. איך הגענו לעבר?״ הם בוחרים ״שאלות רכות״, ואיתי מוצא את עצמו בהתחלת משפט.</p>
+          <p><b>22:29.</b> בסיכום נועה מחפשת את ״ים פתוח״ שלה, אבל הבחירה של איתי דרסה אותה. התובנה השמורה מרגישה ״כמו פתק במקרר״. ״נשחק שוב בשבוע הבא?״</p>
+        </div>
+        <div class="side">
+          <dl class="metrics">
+            <div><dt>עד הקלף הראשון</dt><dd>5:50 דק׳</dd></div>
+            <div><dt>משך</dt><dd>64 דק׳</dd></div>
+            <div><dt>קלפים</dt><dd>7 שוחקו · דילוג 1</dd></div>
+            <div><dt>עומק</dt><dd>שער, ואז שאלות רכות</dd></div>
+          </dl>
+          <div class="quotes">
+            <blockquote>״זה כמו שמישהו לוחש לך את המשפט הראשון.״<cite>איתי, על התחלות המשפט</cite></blockquote>
+            <blockquote>״הסכמתי להעמיק בשיחה הזאת, לא לחפור בעבר.״<cite>איתי, בשער העומק</cite></blockquote>
+          </div>
+          <p class="verdict"><b>נועה:</b> ״יפה ומצחיק יותר ממה שחשבתי. אבל תנו לי להתחיל קלף לפעמים.״</p>
+        </div>
+      </div>
+      <p class="strip-label">רגעי מפתח</p>
+      <div class="strip" tabindex="0" aria-label="צילומי מסך מהערב של נועה ואיתי">
+        <figure><img src="shots/A-1.jpg" alt="מסך הסכם המרחב" loading="lazy" width="880" height="660"><figcaption>הסכם המרחב: ״להמשיך״ אפור עד שכל שלושת הסעיפים מסומנים</figcaption></figure>
+        <figure><img src="shots/A-2.jpg" alt="השליפה אחרי סיימתי לדבר" loading="lazy" width="880" height="660"><figcaption>״סיימתי לדבר״ סגר את הקלף הראשון לפני שאיתי ענה</figcaption></figure>
+        <figure><img src="shots/A-3.jpg" alt="קלף ניחוש" loading="lazy" width="880" height="660"><figcaption>״חלום מהילדות״: איתי מנחש, והתשובה היא וטרינרית</figcaption></figure>
+        <figure><img src="shots/A-4.jpg" alt="שער שכבת העומק" loading="lazy" width="880" height="660"><figcaption>הסכמה כפולה על קלף שמח מובילה ל״מערכה 4 מתוך 5״</figcaption></figure>
+        <figure><img src="shots/A-5.jpg" alt="התחלות משפט בזווית רכה" loading="lazy" width="880" height="660"><figcaption>בזווית הרכה איתי מוצא את עצמו בהתחלת משפט</figcaption></figure>
+        <figure><img src="shots/A-6.jpg" alt="מסך הסיכום" loading="lazy" width="880" height="660"><figcaption>הסיכום: התובנה היא מזכרת, אבל ״ים פתוח״ של נועה חסר</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="evening" style="--c1:#fc9c66; --c2:#406cc2" aria-labelledby="ev-b">
+      <div class="evening-head">
+        <div class="pair" aria-hidden="true"><i></i><i></i></div>
+        <div>
+          <h3 id="ev-b">מיכל ורונית · ״הכול פה. גם הניחוש שלך.״</h3>
+          <p class="who">12 שנה ושני ילדים · לשון נקבה · ערב קליל · בודק: ילד שמתעורר, ״רגע של שקט״, וחזרה למחרת</p>
+        </div>
+      </div>
+      <div class="evening-body">
+        <div class="story">
+          <p><b>21:30.</b> הילדים נרדמו לפני חצי שעה. מיכל קוראת כל שורה בקול, לאט. ״גם למילה אחת, לשתיקה״ מוריד ממנה את הפחד להיות שנונה. מול ״ערב מלא · שעה וחצי עד שעתיים״ היא נבהלת, והן בוחרות ״קליל״.</p>
+          <p><b>21:36.</b> הסקאלה עונה למיכל ״זו לא חולשה״, והיא מדברת על קפה חם בשבת בבוקר. כשהיא לוחצת ״סיימתי לדבר״, הקלף נעלם לפני שרונית הספיקה לענות.</p>
+          <p><b>21:46.</b> באמצע קלף הניחוש הבן הקטן מתעורר. רונית יוצאת עם ״רגע של שקט״. עשר דקות אחר כך הן גמורות, ומיכל מחפשת ״נמשיך מחר״ ולא מוצאת. ״במקרה הכי גרוע נתחיל מחדש,״ אומרת רונית, וסוגרת.</p>
+          <p><b>למחרת, 21:20.</b> אותו קלף, אותו תור, והניחוש עדיין מסומן. ״יששש. הכול פה.״ שתיהן מסמנות ״כן״, ואז לא קורה כלום: הקישור לשכבת העומק ירד מתחת לקצה המסך. ״הנה. מסתתר בפינה.״ ״מפלס הערפל״ לא דורש לנסח, ובסיכום ״שעה קטנה בלי רשימות״ מרגישה למיכל כמו הקפה של שבת. לפני השליחה בוואטסאפ היא מוסיפה תאריך בעצמה.</p>
+        </div>
+        <div class="side">
+          <dl class="metrics">
+            <div><dt>עד הקלף הראשון</dt><dd>כ־6 דק׳</dd></div>
+            <div><dt>משך</dt><dd>54 דק׳ משחק, בשני ערבים</dd></div>
+            <div><dt>קלפים</dt><dd>4 · בלי דילוגים</dd></div>
+            <div><dt>עומק</dt><dd>מלא, קלף עומק אחד</dd></div>
+          </dl>
+          <div class="quotes">
+            <blockquote>״׳מילה אחת יכולה להספיק׳. את זה אני יכולה.״<cite>מיכל, על ״קצה חוט״</cite></blockquote>
+            <blockquote>״יששש. הכול פה. גם הניחוש שלך.״<cite>רונית, כשחזרו לאותו קלף</cite></blockquote>
+          </div>
+          <p class="verdict"><b>רונית:</b> ״הדבר הכי חשוב לי היה שזה לא יימחק, וזה לא נמחק. רק הייתי רוצה שהוא יגיד לי את זה לפני שסגרתי.״</p>
+        </div>
+      </div>
+      <p class="strip-label">רגעי מפתח</p>
+      <div class="strip" tabindex="0" aria-label="צילומי מסך מהערב של מיכל ורונית">
+        <figure><img src="shots/B-1.jpg" alt="מסך הקצב" loading="lazy" width="880" height="660"><figcaption>הקצב: ״ערב מלא״ מסומן מראש לזוג עייף, והן בוחרות ״קליל״</figcaption></figure>
+        <figure><img src="shots/B-2.jpg" alt="חלון רגע של שקט" loading="lazy" width="880" height="660"><figcaption>הילד מתעורר: ״רגע של שקט״, בלי הבטחה שהמקום יישמר גם אחרי סגירה</figcaption></figure>
+        <figure><img src="shots/B-3.jpg" alt="המשחק אחרי פתיחה מחדש" loading="lazy" width="880" height="660"><figcaption>למחרת: אותו קלף, אותו תור, והניחוש עדיין מסומן</figcaption></figure>
+        <figure><img src="shots/B-4.jpg" alt="שתי הסכמות מסומנות" loading="lazy" width="880" height="660"><figcaption>שתיהן סימנו, והצעד הבא נמצא מתחת לקצה המסך</figcaption></figure>
+        <figure><img src="shots/B-5.jpg" alt="קלף סקאלה בשכבת העומק" loading="lazy" width="880" height="660"><figcaption>״מפלס הערפל״: קלף עומק שלא דורש לנסח, ״מותר להאט״</figcaption></figure>
+        <figure><img src="shots/B-6.jpg" alt="מסך הסיכום" loading="lazy" width="880" height="660"><figcaption>הסיכום: ״שעה קטנה״ היא מזכרת, ״אמצע הסקאלה״ בלי הקשר</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="evening" style="--c1:#406cc2; --c2:#f2b13f" aria-labelledby="ev-c">
+      <div class="evening-head">
+        <div class="pair" aria-hidden="true"><i></i><i></i></div>
+        <div>
+          <h3 id="ev-c">יואב ודניאל · ״לשבת על ספסל. כן.״</h3>
+          <p class="who">חמש שנים ביחד · לשון זכר · ערב מלא · בודק: ספקן, דילוג, קצה חוט, זווית רכה</p>
+        </div>
+      </div>
+      <div class="evening-body">
+        <div class="story">
+          <p><b>21:30.</b> ״חצי שעה. סיכמנו.״ המסך הראשון פונה אליהם ב״משתתפת״ וב״לכן״. ״רואה? כבר מההתחלה זה לא בשבילנו.״ דניאל נוגע ב״זכר״, והכול מתיישר. יואב מסמן ראשון, בעצמו, את ״מותר לדלג בלי להסביר״.</p>
+          <p><b>21:39.</b> בקלף הניחוש יואב נרגע, כי השאלה לא עליו. דניאל מספר ששימח אותו שיואב ישב איתו שעה במטבח בלי טלפון. ״…זה מה ששימח אותך? ישבתי.״ ״כן. ישבת.״</p>
+          <p><b>21:46.</b> על ״שינוי שקט״ יואב חושב ״זו מלכודת״ ולוחץ ״לדלג בלי להסביר״. ״הקלף הונח בצד.״ בלי שאלה. ״זהו? … אוקיי.״ בקלף הבא הוא שותק כמעט דקה, עד שדניאל פותח התחלות משפט, ויואב משלים: ריצה בחמש וחצי, עשר דקות על המרפסת.</p>
+          <p><b>22:02.</b> שניהם מסמנים ״מתאים לי להעמיק״, וכל אחד חושב שהכוונה לעוד על הקידום. ״לשכבת העומק? סימנתי משהו אחר ממה שחשבתי.״ מה שמציל את הרגע הוא ״עוברים רק בלחיצה״. בשער הם בוחרים רך, ו״זווית רכה: בלי לחזור אחורה״ עומדת במילה שלה. 48 דקות, ואף אחד לא מזכיר את חצי השעה.</p>
+        </div>
+        <div class="side">
+          <dl class="metrics">
+            <div><dt>עד הקלף הראשון</dt><dd>5 דק׳</dd></div>
+            <div><dt>משך</dt><dd>48 דק׳</dd></div>
+            <div><dt>קלפים</dt><dd>6 שוחקו · דילוג 1</dd></div>
+            <div><dt>עומק</dt><dd>שער, ואז שאלות רכות</dd></div>
+          </dl>
+          <div class="quotes">
+            <blockquote>״…זה מה ששימח אותך? ישבתי.״<cite>יואב, אחרי קלף הניחוש</cite></blockquote>
+            <blockquote>״הריצה. ו… אתה. כשאתה לא מנסה לפתור לי את זה.״<cite>יואב, בזווית הרכה</cite></blockquote>
+          </div>
+          <p class="verdict"><b>יואב:</b> ״נכנסתי לחצי שעה כדי לא לריב, ונשארתי כי ראיתי שאפשר לצאת מכל שאלה בלי שאף אחד ייעלב.״</p>
+        </div>
+      </div>
+      <p class="strip-label">רגעי מפתח</p>
+      <div class="strip" tabindex="0" aria-label="צילומי מסך מהערב של יואב ודניאל">
+        <figure><img src="shots/C-1.jpg" alt="מסך השמות בלשון נקבה" loading="lazy" width="880" height="660"><figcaption>״משתתפת״ ו״לכן״ לזוג גברים, לפני שבחרו לשון</figcaption></figure>
+        <figure><img src="shots/C-2.jpg" alt="קלף ניחוש" loading="lazy" width="880" height="660"><figcaption>קלף הניחוש: הרגע הראשון שבו הספקן מרגיש משהו</figcaption></figure>
+        <figure><img src="shots/C-3.jpg" alt="אחרי דילוג" loading="lazy" width="880" height="660"><figcaption>״הקלף הונח בצד.״ בלי שאלה ובלי אישור</figcaption></figure>
+        <figure><img src="shots/C-4.jpg" alt="התחלת משפט שנבחרה" loading="lazy" width="880" height="660"><figcaption>התחלת משפט פותחת את יואב: ״יש דבר קטן שעושה לי טוב״</figcaption></figure>
+        <figure><img src="shots/C-5.jpg" alt="שתי הסכמות" loading="lazy" width="880" height="660"><figcaption>שניהם סימנו ״להעמיק״, וגילו שזה כרטיס לשכבת העומק</figcaption></figure>
+        <figure><img src="shots/C-6.jpg" alt="קלף בזווית רכה" loading="lazy" width="880" height="660"><figcaption>״זווית רכה: בלי לחזור אחורה״ עומדת במילה שלה</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="evening" style="--c1:#d94b63; --c2:#fc9c66" aria-labelledby="ev-d">
+      <div class="evening-head">
+        <div class="pair" aria-hidden="true"><i></i><i></i></div>
+        <div>
+          <h3 id="ev-d">שירה ועומר · ״אחת מתוך שתיים.״</h3>
+          <p class="who">שלוש שנים, תקופה לא פשוטה · לשון מעורבת · ערב מלא · בודק: הסכמה לא סימטרית, שם בתווים לטיניים</p>
+        </div>
+      </div>
+      <div class="evening-body">
+        <div class="story">
+          <p><b>21:30.</b> שירה קוראת בקול ״מחליטים יחד אם להעמיק״: ״זה מה שרציתי.״ עומר מקליד ״Omer״, והשם נקרא טוב בשורת התור. במסך הקצב הוא מסכים ל״ערב מלא״ מהר, כי ״אם אגיד ׳קליל׳, זה יישמע כמו ׳אני רוצה לגמור עם זה׳.״</p>
+          <p><b>21:46.</b> ב״שינוי שקט״ שירה מסמנת ״כן״. עומר, שהחליט מראש ״לא הערב״, רואה את הוי הלבן שלה ואת העיגול הריק ליד השם שלו. ״סומנה הסכמה אחת. אפשר בהחלט להישאר עם הקלף הזה.״ ״זה המשפט שמוריד ממני. אבל הוא קטן ואפור, והוי שלה גדול ולבן.״</p>
+          <p><b>22:00.</b> בקלף הניחוש עומר קולע: קפה במרפסת, חמש דקות. ״את זה אני יכול.״ הפעם כל אחד מסמן כשהשני מסתכל על הכוס. שניהם מסמנים, ו״לשכבת העומק״ מוביל ל״משקל שקט מהעבר״. ״הסכמתי על קפה במרפסת, ועכשיו זה העבר.״ בשער כל אחד כותב מילה בטלפון: ״רך״ ו״כן״. שירה: ״לא צריך סליחה. ׳בלי להסביר׳, זוכר?״</p>
+          <p><b>22:09.</b> בזווית הרכה עומר מספר על עשר הדקות שהוא יושב באוטו לפני שהוא עולה הביתה. זו התשובה הארוכה שלו בערב. ״שבוע הבא עוד אחד? קצר?״</p>
+        </div>
+        <div class="side">
+          <dl class="metrics">
+            <div><dt>עד הקלף הראשון</dt><dd>8 דק׳</dd></div>
+            <div><dt>משך</dt><dd>64 דק׳</dd></div>
+            <div><dt>קלפים</dt><dd>5 · בלי דילוגים</dd></div>
+            <div><dt>עומק</dt><dd>הסכמה אחת, ואחר כך כפולה. שער, ואז שאלות רכות</dd></div>
+          </dl>
+          <div class="quotes">
+            <blockquote>״זה כמו ציון: אחת מתוך שתיים. וכולם יודעים מי האחת.״<cite>עומר, על ״סומנה הסכמה אחת״</cite></blockquote>
+            <blockquote>״נותן לי ביטחון שיש לך סבלנות לקצב שלי. אמרתי ׳רך׳ ולא שאלת למה.״<cite>עומר, מתוך התחלת משפט</cite></blockquote>
+          </div>
+          <p class="verdict"><b>שירה:</b> ״הערב נתן לנו את השיחה שלא הצלחתי להתחיל לבד. אבל ברגעים הכי רגישים המשחק הכי פחות ידע לשמור עלינו.״</p>
+        </div>
+      </div>
+      <p class="strip-label">רגעי מפתח</p>
+      <div class="strip" tabindex="0" aria-label="צילומי מסך מהערב של שירה ועומר">
+        <figure><img src="shots/D-1.jpg" alt="הקלף הראשון עם תיבות ההסכמה" loading="lazy" width="880" height="660"><figcaption>כבר בקלף הראשון שתי תיבות הסכמה עם השמות, ו״Omer״ נשבר לשתי שורות</figcaption></figure>
+        <figure><img src="shots/D-2.jpg" alt="הסכמה אחת מסומנת" loading="lazy" width="880" height="660"><figcaption>״סומנה הסכמה אחת״: וי של שירה מול עיגול ריק של עומר</figcaption></figure>
+        <figure><img src="shots/D-3.jpg" alt="קלף ניחוש" loading="lazy" width="880" height="660"><figcaption>עומר מנחש ״רגע קטן ביחד״ וקולע: קפה במרפסת</figcaption></figure>
+        <figure><img src="shots/D-4.jpg" alt="שתי הסכמות" loading="lazy" width="880" height="660"><figcaption>הסכמה כפולה על קלף קל: ״עוברים רק בלחיצה״</figcaption></figure>
+        <figure><img src="shots/D-5.jpg" alt="שער שכבת העומק" loading="lazy" width="880" height="660"><figcaption>״משקל שקט מהעבר״: ה״כן״ הקטן הפך ל״כן״ גדול</figcaption></figure>
+        <figure><img src="shots/D-6.jpg" alt="קלף בזווית רכה" loading="lazy" width="880" height="660"><figcaption>בזווית הרכה קורה רגע העומק האמיתי של הערב</figcaption></figure>
+      </div>
+    </article>
+
+  </div>
+</section>
+
+<section aria-labelledby="friction-title">
+  <div class="section-head">
+    <h2 id="friction-title">יומן החיכוך</h2>
+    <p>12 החיכוכים הכבדים מתוך 31. הם ממוינים לפי חומרה ולפי מספר הזוגות שנתקלו בהם. היומן המלא נמצא ב־docs/PLAYTEST-REPORT.md.</p>
+  </div>
+  <div class="table-scroll">
+    <table class="frictions">
+      <thead><tr><th scope="col">#</th><th scope="col">חיכוך</th><th scope="col">זוגות</th><th scope="col">חומרה</th><th scope="col">מה קרה</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td>״סיימתי לדבר״ מול ״להחליף תור״</td><td><span class="who-hit"><span>A</span><span>B</span><span>C</span><span>D</span></span></td><td><span class="sev high">גבוה</span></td><td>הכפתור הבולט סגר את הקלף הראשון לשניהם, והצד השני לא ענה. אין דרך לחזור.</td></tr>
+        <tr><td class="n">2</td><td>״להעמיק יחד?״ מוביל למערכה אחרת</td><td><span class="who-hit"><span>A</span><span>B</span><span>C</span><span>D</span></span></td><td><span class="sev high">גבוה</span></td><td>הסכימו להעמיק בנושא שעל השולחן, ונחתו ב״מערכה 4 מתוך 5 · משקל שקט מהעבר״.</td></tr>
+        <tr><td class="n">3</td><td>הסימון הראשון גלוי לצד השני</td><td><span class="who-hit"><span>A</span><span>B</span><span>C</span><span>D</span></span></td><td><span class="sev high">גבוה</span> <span class="sev watch">לצפות</span></td><td>הצד השני מחליט מול וי. שני זוגות המציאו ״להסתכל על הכוס״ כדי לסמן בפרטיות.</td></tr>
+        <tr><td class="n">4</td><td>הצעד אחרי הסכמה כפולה מוסתר</td><td><span class="who-hit"><span>A</span><span>B</span><span class="off">C</span><span class="off">D</span></span></td><td><span class="sev high">גבוה</span></td><td>הקישור ״לשכבת העומק״ ירד מתחת לקצה המסך. ״כלום לא קרה.״</td></tr>
+        <tr><td class="n">5</td><td>״רגע של שקט״ לא מבטיח ״נמשיך מחר״</td><td><span class="who-hit"><span class="off">A</span><span>B</span><span class="off">C</span><span class="off">D</span></span></td><td><span class="sev high">גבוה</span></td><td>הן סגרו בלי ביטחון. החזרה עצמה עבדה בדיוק, רק ההבטחה חסרה.</td></tr>
+        <tr><td class="n">6</td><td>מי מדבר בקלף ניחוש</td><td><span class="who-hit"><span>A</span><span>B</span><span>C</span><span>D</span></span></td><td><span class="sev mid">בינוני</span></td><td>כתוב ״X מדבר״, אבל Y מנחש ראשון.</td></tr>
+        <tr><td class="n">7</td><td>בחירה אחת לקלף משותף</td><td><span class="who-hit"><span>A</span><span>B</span><span>C</span><span>D</span></span></td><td><span class="sev mid">בינוני</span></td><td>הצד השני מזיז ״על״ הראשון, ובסיכום נשארת רק הבחירה האחרונה.</td></tr>
+        <tr><td class="n">8</td><td>״מה בחרנו הערב״ בלי בעלים ובלי הקשר</td><td><span class="who-hit"><span>A</span><span>B</span><span>C</span><span>D</span></span></td><td><span class="sev mid">בינוני</span></td><td>״אמצע הסקאלה״ בלי שם קלף. התחלת משפט פרטית מוצגת כבחירה משותפת.</td></tr>
+        <tr><td class="n">9</td><td>מספרים שלא מסתדרים</td><td><span class="who-hit"><span>A</span><span>B</span><span>C</span><span>D</span></span></td><td><span class="sev mid">בינוני</span></td><td>נבחרו ״5 קלפים למערכה״, והמונה הראה ״עוד 6 קלפים במערכה״.</td></tr>
+        <tr><td class="n">10</td><td>לשון נקבה לפני שבוחרים</td><td><span class="who-hit"><span>A</span><span>B</span><span>C</span><span>D</span></span></td><td><span class="sev mid">בינוני</span></td><td>״משתתפת״ ו״לכן״ לפני כל בחירה. ״כבר מההתחלה זה לא בשבילנו.״</td></tr>
+        <tr><td class="n">11</td><td>ההודעה הצפה מכסה כפתורים</td><td><span class="who-hit"><span>A</span><span>B</span><span>C</span><span>D</span></span></td><td><span class="sev mid">בינוני</span></td><td>״התור של…״ יושבת על ״להחליף תור״, ונשארת גם על מסך הסיכום.</td></tr>
+        <tr><td class="n">12</td><td>תיבת ההסכמה כבר בקלף הראשון</td><td><span class="who-hit"><span>A</span><span>B</span><span class="off">C</span><span>D</span></span></td><td><span class="sev mid">בינוני</span> <span class="sev watch">לצפות</span></td><td>״מבחן שמחכה לי כל הערב.״ לזוגות להוטים התיבה ניטרלית, למהססים היא לוחצת.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="matrix-title">
+  <div class="section-head">
+    <h2 id="matrix-title">מה עקבי בין הזוגות</h2>
+    <p>השאלות מדף התצפית לסופ״ש, מול ארבעת הערבים.</p>
+  </div>
+  <div class="table-scroll">
+    <table class="matrix">
+      <thead><tr><th scope="col">שאלה</th><th scope="col">נועה ואיתי</th><th scope="col">מיכל ורונית</th><th scope="col">יואב ודניאל</th><th scope="col">שירה ועומר</th><th scope="col">עקבי?</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">זמן עד הקלף הראשון</th><td>5:50. כשתי דקות בהסכם</td><td>כ־6:00. קראה הכול בקול</td><td>5:00. נתקעו על הקצב</td><td>8:00. קריאה מלאה</td><td>כן. רוב הזמן הולך על ההסכם והקצב</td></tr>
+        <tr><th scope="row">הבנת ההסכמה הכפולה</th><td>הבינו. לא ידעו מה יקרה</td><td>הבינו. ״כלום לא קרה״</td><td>הבינו, וטעו ביעד</td><td>ברורה. היעד הפתיע</td><td>כן. המנגנון מובן, היעד לא</td></tr>
+        <tr><th scope="row">איך הרגישה הסכמה אחת</th><td>״זה לא באמת עיוור״</td><td>לא נראתה, ירדה מתחת לקצה</td><td>נקראה כהגנה</td><td>״כמו ציון״</td><td>חלקית. תלוי בצד המהסס</td></tr>
+        <tr><th scope="row">איפה הקצב נעצר</th><td>״סיימתי לדבר״ הראשון, השער</td><td>הפרעה, אחרי הסימון השני</td><td>מסך הקצב, שתיקה, היעד</td><td>הסכמה אחת, הקפיצה</td><td>כן. כולם נעצרו במעבר לעומק</td></tr>
+        <tr><th scope="row">תיבת ההסכמה בכל קלף</th><td>״צריך לענות עכשיו?״</td><td>״כבר עכשיו?״</td><td>נמצאה בזמן הנכון</td><td>לחץ מהקלף הראשון</td><td>לא. לצפות בסופ״ש</td></tr>
+        <tr><th scope="row">בהירות התור</th><td>ברורה. מי פותח לא ברור</td><td>ברורה, חוץ מניחוש</td><td>ברורה, חוץ מניחוש</td><td>ברורה, גם עם ״Omer״</td><td>כן. המעברים פחות</td></tr>
+        <tr><th scope="row">הסיכום כמזכרת</th><td>״פתק במקרר״</td><td>״שעה קטנה״</td><td>״ספסל.״</td><td>התובנה של עומר</td><td>כן. ״מה בחרנו״ מרגיש כמו דוח</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="delight-title">
+  <div class="section-head">
+    <h2 id="delight-title">מה שימח אותם</h2>
+    <p>דברים שעבדו אצל רוב הזוגות. אסור לשבור אותם בתיקונים.</p>
+  </div>
+  <ul class="delights">
+    <li><b>״מותר לדלג בלי להסביר״</b><span>אצל כל הצדדים המהססים זה הסעיף שהרגיע ראשון.</span></li>
+    <li><b>״קצה חוט״ והתחלות המשפט</b><span>בכל ערב הם חילצו רגע של תקיעה. ״כמו שמישהו לוחש לך את המשפט הראשון.״</span></li>
+    <li><b>שאלת ההקשבה</b><span>נותנת למקשיב תפקיד בלי לחשוף אותו: ״יש לי שאלה משלי!״</span></li>
+    <li><b>קלפי הניחוש</b><span>״זו אפשרות אחת״, בלי נכון ולא נכון. בשלושה ערבים זה היה הרגע הטוב של הערב.</span></li>
+    <li><b>הדילוג השקט</b><span>״הקלף הונח בצד.״ בלי שאלה. ״אף אחד לא שאל אותי למה.״</span></li>
+    <li><b>״זווית רכה: בלי לחזור אחורה״</b><span>נקראה כרשות ולא כפרס ניחומים. בשני ערבים רגע העומק האמיתי קרה בה.</span></li>
+    <li><b>חזרה מדויקת</b><span>למחרת: אותו קלף, אותו תור, אותה בחירה.</span></li>
+    <li><b>״המשחק לא מקליט את השיחה״</b><span>השורה המרגיעה ביותר, אבל היא מופיעה רק בסוף.</span></li>
+  </ul>
+</section>
+
+<section aria-labelledby="buckets-title">
+  <div class="section-head">
+    <h2 id="buckets-title">מה עושים עם זה</h2>
+    <p>המלצות שלושת הסלים. מה שמסומן ״תוקן״ כבר נמצא בגרסה 6 של המשחק, ו־121 בדיקות עוברות. מה שנוגע בהתנהגויות המוגנות נשאר להחלטה שלך.</p>
+  </div>
+  <div class="buckets">
+    <div class="bucket">
+      <h3>לתקן לפני ההקפאה</h3>
+      <p class="when">רביעי, עד 18:00</p>
+      <ul>
+        <li>תור בשני שלבים: ״סיימתי לדבר״ מעביר את התור באותו קלף, ורק אחר כך ״סיימנו · לקלף הבא״ <span class="status">תוקן</span><small>חיכוך 1. ארבעה זוגות</small></li>
+        <li>שורה שאומרת לאן ״להעמיק״ מוביל, והקישור עולה לתצוגה אחרי הסימון השני <span class="status">תוקן</span><small>חיכוכים 2 ו־4</small></li>
+        <li>״רגע של שקט״: אפשר לסגור, הכול נשמר <span class="status">תוקן</span><small>חיכוך 5</small></li>
+        <li>מונה קלפים לפי הקצב <span class="status">תוקן</span><small>חיכוך 9</small></li>
+        <li>ההודעה הצפה לא על כפתורים, ושם לא נשבר בהסכמה <span class="status">תוקן</span><small>חיכוכים 11 ו־28</small></li>
+        <li>״הניחוש אצל… · הסיפור אצל…״ בקלפי ניחוש<small>חיכוך 6. מחרוזת אחת</small></li>
+      </ul>
+    </div>
+    <div class="bucket">
+      <h3>לצפות בסופ״ש</h3>
+      <p class="when">עם זוגות אמיתיים</p>
+      <ul>
+        <li>האם הסימון הגלוי לוחץ<small>הלחץ דווח רק מתוך כרטיסי דמות</small></li>
+        <li>״סומנה הסכמה אחת״: ציון או הגנה<small>שני זוגות קראו אותו הפוך</small></li>
+        <li>תיבת ההסכמה מהקלף הראשון<small>ניטרלית ללהוטים, לוחצת למהססים</small></li>
+        <li>בחירת הקצב גלויה לשניים<small>דינמיקה, לא ממשק</small></li>
+        <li>הדבקה אמיתית בוואטסאפ<small>בסימולציה הלוח לא נקרא</small></li>
+      </ul>
+    </div>
+    <div class="bucket">
+      <h3>החלטות מוצר שלך</h3>
+      <p class="when">אחרי הסופ״ש, עם התצפית</p>
+      <ul>
+        <li>לאן ״להעמיק״ מוביל: לשכבת העומק, או לשאלה עמוקה יותר על אותו נושא<small>נוגע בהתנהגות מוגנת</small></li>
+        <li>הסכמה פרטית בתורות, בלי שמות על המסך<small>חיכוך 3</small></li>
+        <li>בחירה לכל צד בסקאלה ובדימוי, ומי בחר מה בסיכום<small>חיכוכים 7 ו־8</small></li>
+        <li>ברירות מחדל: לשון ניטרלית עד שבוחרים, קצב קליל (D5)<small>חיכוכים 10 ו־13</small></li>
+        <li>ערבים בהמשכים אחרי ״לסיים את הערב״<small>חיכוך 20</small></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="limits-title">
+  <div class="section-head"><h2 id="limits-title">גבולות הסימולציה</h2></div>
+  <ul class="limits">
+    <li>אין רגש אמיתי. הלחץ, ההקלה והמבוכה נכתבו לפי כרטיסי דמות. הם מסמנים איפה כדאי להסתכל, לא מה תהיה התוצאה.</li>
+    <li>סוכן אחד לכל זוג. ההחלטות העיוורות נכתבו לפני כל נגיעה, אבל אותו מוח כתב את שני הצדדים. ייתכן שהשיחות בשער אופטימיות מדי.</li>
+    <li>השעון מדומה. הזמנים טובים בעיקר להשוואה בין זוגות.</li>
+    <li>כל סצנה נטענה מחדש, ולכן סימונים וחלונות פתוחים אבדו בין סצנות. ממצא אחד שנראה כבאג (הסכמה שנמחקה בהחלפת תור) נבדק ונמצא כתוצר של כלי הבדיקה.</li>
+    <li>ארבעה זוגות בלבד, כולם בלי הסבר מוקדם. אף זוג לא הגיע למערכה האחרונה, ״מצפן להמשך״.</li>
+  </ul>
+</section>
+
+<footer>
+  <p>בין כוסות · ערבי ניסיון · סימולציה, 1 בדצמבר 2026. הדוח המלא, יומני הערבים וכרטיסי הזוגות נמצאים במאגר: docs/PLAYTEST-REPORT.md ו־docs/playtest/.</p>
+</footer>
+
+</div>
+</div>
