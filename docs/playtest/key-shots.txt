@@ -1,0 +1,24 @@
+A|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/A/s1-04-agreement.png|הסכם המרחב: ״להמשיך״ אפור עד שכל שלושת הסעיפים מסומנים
+A|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/A/s3-04-after-done-speaking.png|״סיימתי לדבר״ סגר את הקלף הראשון לפני שאיתי ענה
+A|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/A/s4-17-guess-stage.png|״חלום מהילדות״: איתי מנחש במה, והתשובה היא וטרינרית
+A|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/A/s5-03-depth-gate.png|הסכמה כפולה על קלף שמח מובילה ל״מערכה 4 מתוך 5 · שכבת העומק״
+A|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/A/s5-07-starter-tapped.png|בזווית הרכה איתי מוצא את עצמו בהתחלת משפט
+A|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/A/s6-05-summary.png|הסיכום: התובנה היא מזכרת, אבל ״ים פתוח״ של נועה חסר
+B|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/B/s1-05-pace.png|הקצב: ״ערב מלא״ מסומן מראש לזוג עייף, והן בוחרות ״קליל״
+B|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/B/s4-03-pause.png|הילד מתעורר: ״רגע של שקט״, בלי הבטחה שהמקום יישמר גם אחרי סגירה
+B|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/B/s4-05-resumed.png|למחרת: אותו קלף, אותו תור, והניחוש עדיין מסומן
+B|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/B/s5-02-both-consent.png|שתיהן סימנו, והצעד הבא נמצא מתחת לקצה המסך
+B|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/B/s5-08-fog-scale.png|״מפלס הערפל״: קלף עומק שלא דורש לנסח, ״מותר להאט״
+B|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/B/s6-07-summary.png|הסיכום: ״שעה קטנה״ היא מזכרת, ״אמצע הסקאלה״ בלי הקשר
+C|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/C/s1-02-after-reopen.png|״משתתפת״ ו״לכן״ לזוג גברים, לפני שבחרו לשון
+C|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/C/s4-02-guess-picked.png|קלף הניחוש: הרגע הראשון שבו הספקן מרגיש משהו
+C|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/C/s4-06-after-skip.png|״הקלף הונח בצד.″ בלי שאלה ובלי אישור
+C|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/C/s4-09-starter-tapped.png|התחלת משפט פותחת את יואב: ״יש דבר קטן שעושה לי טוב״
+C|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/C/s5-05-both-consent.png|שניהם סימנו ״להעמיק״, וגילו שזה כרטיס לשכבת העומק
+C|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/C/s5-08-soft-angle-card.png|״זווית רכה: בלי לחזור אחורה″ עומדת במילה שלה
+D|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/D/s3-01-card1.png|כבר בקלף הראשון שתי תיבות הסכמה עם השמות, ו״Omer″ נשבר לשתי שורות
+D|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/D/s4-02-shira-consents.png|״סומנה הסכמה אחת″: וי של שירה מול עיגול ריק של עומר
+D|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/D/s4-07-omer-guess.png|עומר מנחש ״רגע קטן ביחד″ וקולע: קפה במרפסת
+D|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/D/s5-02-both-consent.png|הסכמה כפולה על קלף קל: ״עוברים רק בלחיצה״
+D|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/D/s5-03-depth-gate.png|״משקל שקט מהעבר″: ה״כן״ הקטן הפך ל״כן״ גדול
+D|/private/tmp/claude-503/-Users-muze-code-bein-kosot/cec1ff93-8877-425c-b668-926126e51d80/scratchpad/playtest/D/s5-05-soft-card.png|בזווית הרכה קורה רגע העומק האמיתי של הערב
