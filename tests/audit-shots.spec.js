@@ -27,6 +27,9 @@ test('every screen', async ({ page }, info) => {
   await shot('05b-card-spectrum-hint-open');
   await page.locator('#spectrum').fill('80');
   await tapAction(page, 'complete');
+  await page.waitForTimeout(700);
+  await shot('05c-card-second-speaker');
+  await tapAction(page, 'complete');
   await page.waitForTimeout(450);
   await page.locator('button[data-action="reveal"]:visible').first().tap();
   await page.waitForTimeout(300);

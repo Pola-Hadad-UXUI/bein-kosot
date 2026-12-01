@@ -1,6 +1,6 @@
 // The evening as a couple plays it: product decisions from docs/REVIEW-2026-11-30.md.
 const { test, expect } = require('@playwright/test');
-const { KEY, saved, tapAction, onboard, drawSpread, openCard, jumpToAct, giveConsent, seed } = require('./helpers');
+const { KEY, saved, tapAction, onboard, drawSpread, openCard, finishCard, jumpToAct, giveConsent, seed } = require('./helpers');
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -58,9 +58,9 @@ test.describe('gate and draw', () => {
   test('a card that was seen is not offered again', async ({ page }) => {
     await onboard(page);
     const first = await openCard(page);
-    await tapAction(page, 'complete');
-    await page.waitForTimeout(450);
+    await finishCard(page);
     const state = await saved(page);
+    expect(state.phase).toBe('draw');
     expect(state.offered).not.toContain(first);
   });
 });
@@ -113,9 +113,8 @@ test.describe('double consent for depth', () => {
     await onboard(page);
     await openCard(page);
     await giveConsent(page, 0);
-    await tapAction(page, 'complete');
     // Finishing a card lays out the next spread directly.
-    await page.waitForTimeout(450);
+    await finishCard(page);
     await page.locator('button[data-action="reveal"]:visible').first().tap();
     await expect(page.locator('.open-card')).toHaveCount(1);
     await expect(page.locator('[data-inline-depth-choice="0"]')).not.toBeChecked();
@@ -143,8 +142,7 @@ test.describe('pace, skip and reset', () => {
       if ((await saved(page)).phase !== 'card') {
         await page.locator('button[data-action="reveal"]:visible').first().tap();
       }
-      await tapAction(page, 'complete');
-      await page.waitForTimeout(450);
+      await finishCard(page);
     }
     const state = await saved(page);
     expect(state.count).toBe(3);

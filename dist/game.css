@@ -143,7 +143,8 @@ a { color: inherit; }
 .announcement {
   position: fixed;
   z-index: 25;
-  inset-block-end: max(18px, env(safe-area-inset-bottom));
+  /* At the top, over the header, so a notice never covers the action row at the bottom. */
+  inset-block-start: max(14px, env(safe-area-inset-top));
   inset-inline: 18px;
   inline-size: max-content;
   max-inline-size: calc(100% - 36px);
@@ -154,7 +155,7 @@ a { color: inherit; }
   color: var(--color-paper);
   font: var(--type-label);
   opacity: 0;
-  transform: translateY(5px);
+  transform: translateY(-5px);
   pointer-events: none;
   transition: opacity .2s ease, transform .2s ease;
 }
@@ -703,11 +704,11 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
 .listener h3 { color: var(--color-text-muted); font: var(--type-label); overflow-wrap: anywhere; }
 .listener p { margin-block-start: var(--space-4); color: var(--color-paper); font: var(--type-body); }
 
-.inline-depth { display: grid; gap: var(--space-8); margin-block-start: auto; }
+.inline-depth { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); min-inline-size: 0; margin-block-start: auto; }
 .inline-depth h2 { color: var(--color-paper); font: var(--type-label); font-weight: 700; }
 .inline-depth p { color: var(--color-text-muted); font: var(--type-small); }
 .inline-depth fieldset { padding: 0; border: 0; min-inline-size: 0; }
-.inline-depth-choices { display: grid; margin-block-start: calc(var(--space-4) - var(--space-8)); }
+.inline-depth-choices { display: grid; grid-template-columns: minmax(0, 1fr); margin-block-start: calc(var(--space-4) - var(--space-8)); }
 .inline-depth .agreement {
   align-items: center;
   gap: var(--space-12);
@@ -721,6 +722,8 @@ body[data-screen="game"] #app { padding-block-start: var(--space-24); }
 }
 .inline-depth .agreement:has(input:checked) { background: none; }
 .inline-depth .agreement span { overflow-wrap: anywhere; }
+/* Under the card each row shows only the name, on one line; the full label is for screen readers. */
+.inline-depth .consent-name { position: relative; flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 .inline-depth .agreement input[type="checkbox"] {
   margin: 0;
   border: 1.5px solid var(--color-text-muted);
