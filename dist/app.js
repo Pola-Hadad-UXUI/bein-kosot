@@ -4,6 +4,7 @@ const app = document.querySelector('#app');
 const launch = document.querySelector('#launch');
 const launchStart = launch.querySelector('.launch-start');
 const launchNew = launch.querySelector('.launch-new');
+const launchResume = launch.querySelector('.launch-resume');
 const skipLink = document.querySelector('.skip-link');
 const header = document.querySelector('#site-header');
 const dialog = document.querySelector('#app-dialog');
@@ -14,8 +15,9 @@ const depthAct = chapters.findIndex(chapter => chapter.isDeep);
 const storageKey = 'bein-kosot-table-v3';
 const gameName = 'בין כוסות';
 const defaultAddress = 'f';
-const defaultPace = 5;
-const steps = ['השמות ולשון הפנייה', 'הסכם המרחב', 'הקצב'];
+const defaultPace = 3;
+const steps = ['השמות', 'הסכם המרחב', 'הקצב'];
+const sideNames = ['צד א׳', 'צד ב׳'];
 const addressModes = { f: 'נקבה', m: 'זכר', x: 'מעורב' };
 const chapterSymbols = ['new-view', 'roots', 'open-worlds', 'depth', 'compass'];
 const imageryIcons = new Set(['wave', 'tree', 'home', 'mountain']);
@@ -24,7 +26,7 @@ function initialState() {
   return {
     address: defaultAddress, names: ['', ''], agreed: [false, false, false], pace: defaultPace,
     screen: 'onboard', step: 1, act: 0, phase: 'intro', turn: 0,
-    seen: [], completed: [], current: null, offered: [], count: 0, depth: null, spoke: 0,
+    seen: [], completed: [], current: null, offered: [], count: 0, depth: null, spoke: 0, opener: null,
     soften: false, hint: null, hintOpen: false, selection: null, notes: [], picks: [], actProgress: {},
   };
 }
@@ -52,10 +54,10 @@ let depthChoices = [false, false];
 let inlineDepthChoices = [false, false];
 let noticeTimer;
 let returnFocus;
-// A second tap on "לבחירת קלף" or "סיימתי לדבר" lands on the card that replaces it.
+// A second tap on "לבחירת קלף" or "לקלף הבא" lands on the card back that replaces it.
 let revealReadyAt = 0;
-// A second tap on "סיימתי לדבר" right after it passed the turn must not close the card.
-let passReadyAt = 0;
+// A second tap on a card back lands where "לקלף הבא" appears; it must not close the card just opened.
+let completeReadyAt = 0;
 // Only a newly revealed card plays the reveal motion, not every re-render of it.
 let revealMotion = false;
 let storageWarned = false;
@@ -81,6 +83,18 @@ function updateLaunchActions() {
   launchStart.textContent = canResume ? 'להמשיך במשחק' : 'להתחיל יחד';
   launchStart.disabled = false;
   launchNew.hidden = !canResume;
+  launchResume.textContent = canResume && state.screen === 'game' ? resumeLine() : '';
+  launchResume.hidden = !launchResume.textContent;
+}
+
+// "עצרתן ב״‹רמז›״, בתור של ‹שם›." under "להמשיך במשחק".
+function resumeLine() {
+  const chapter = chapterAt();
+  if (!chapter) return '';
+  const card = state.phase === 'card' && chapter.cards.find(item => item.id === state.current);
+  const stopped = t('עצרתן', 'עצרתם', 'עצרנו');
+  if (card) return `${stopped} ב״${window.GAME_TEXT(card.cue ?? '', state.address)}״, בתור של ${nameFor(state.turn)}.`;
+  return `${stopped} במערכה ${window.GAME_TEXT(chapter.shortTitle || chapter.title, state.address)}.`;
 }
 
 function renderView(gameOpen, focus = false) {
@@ -126,28 +140,24 @@ function systemIcon(index) {
   return `<img class="system-icon" src="assets/game/icons/${chapterSymbols[index]}.svg" alt="" width="24" height="24">`;
 }
 
-const dialogOpeners = new Set(['pause', 'language', 'notes', 'note', 'finish-ask', 'jump-ask', 'reset-ask', 'depth-ask', 'mobile-hint']);
+const dialogOpeners = new Set(['pause', 'note', 'finish-ask', 'jump-ask', 'reset-ask', 'depth-ask', 'mobile-hint']);
 
 function button(label, action, className = 'secondary', extra = '') {
   const popup = dialogOpeners.has(action) ? ' aria-haspopup="dialog"' : '';
   return `<button class="${className}" type="button" data-action="${action}"${popup} ${extra}>${label}</button>`;
 }
 
+// "צד א׳" and "צד ב׳" read the same in every address, before one is chosen and when a name is left empty.
 function nameFieldLabel(index) {
-  return t(['משתתפת א׳', 'משתתפת ב׳'][index], ['משתתף א׳', 'משתתף ב׳'][index], ['צד א׳', 'צד ב׳'][index]);
+  return sideNames[index];
 }
 
 function nameFor(index) {
-  return state.names[index]?.trim() || t(
-    ['משתתפת א׳', 'משתתפת ב׳'][index],
-    ['משתתף א׳', 'משתתף ב׳'][index],
-    ['צד א׳', 'צד ב׳'][index],
-  );
+  return state.names[index]?.trim() || sideNames[index];
 }
 
-function roleName(role) {
-  if (role === 'speak') return t('מדברת', 'מדבר', 'הדיבור אצל');
-  return t('מקשיבה', 'מקשיב', 'ההקשבה אצל');
+function roleName() {
+  return t('מדברת', 'מדבר', 'בתור');
 }
 
 function notify(message, duration = 2400) {
@@ -159,6 +169,12 @@ function notify(message, duration = 2400) {
     // Clear after the fade, so a screen reader reaching the end of the page does not read an old notice.
     noticeTimer = setTimeout(() => { announcement.textContent = ''; }, 400);
   }, duration);
+}
+
+function clearNotice() {
+  clearTimeout(noticeTimer);
+  announcement.classList.remove('shown');
+  announcement.textContent = '';
 }
 
 // Keep the iPad screen on during a game; a refusal is fine (the frame or browser may not allow it).
@@ -186,6 +202,8 @@ function show(position = 'keep') {
   document.body.dataset.screen = state.screen;
   if (state.screen === 'onboard') document.body.dataset.onboardingStep = state.step;
   else delete document.body.dataset.onboardingStep;
+  // A notice belongs to the screen it was said on.
+  if (position === 'top') clearNotice();
   renderHeader();
   if (state.screen === 'onboard') renderOnboard();
   if (state.screen === 'game') renderGame();
@@ -199,28 +217,55 @@ function show(position = 'keep') {
   }
 }
 
+// Small line icons for quiet actions. Decorative: every button also has a text label.
+const icons = {
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  pause: '<path d="M9 6v12M15 6v12"/>',
+  note: '<path d="M7 4h10v16l-5-3.5L7 20z"/>',
+  skip: '<path d="M15 6l-6 6 6 6"/><path d="M8 6v12"/>',
+  soften: '<path d="M4 15c4-8 12-8 16 0"/><path d="M8 19h8"/>',
+  cards: '<rect x="4" y="6" width="11" height="14" rx="2"/><path d="M9 3h9a2 2 0 0 1 2 2v12"/>',
+  pair: '<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+};
+function icon(name) {
+  return `<svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+}
+
+function closeButton(action = 'dismiss', label = 'לסגור') {
+  return `<button class="close-x" type="button" data-action="${action}" aria-label="${label}">${icon('close')}</button>`;
+}
+
 // The header is rebuilt only when what it shows changes, so its images are not reloaded on every turn.
 let headerKey = '';
 function renderHeader() {
-  const key = `${state.screen}|${state.act}|${state.address}`;
+  const inGame = ['game', 'summary'].includes(state.screen);
+  const key = `${state.screen}|${state.act}|${state.address}|${state.completed.join(',')}`;
   if (key !== headerKey) {
     headerKey = key;
     header.innerHTML = `<div class="brand">
-      <span class="brand-mark"><img src="assets/game/art/brand-mark.svg?v=2" alt="" width="28" height="28"></span>
+      <span class="brand-mark"><img src="assets/game/art/brand-mark.svg?v=2" alt="" width="24" height="24"></span>
       <strong class="brand-name">${gameName}</strong>
-      </div>${state.screen === 'game' ? `${actProgress()}
-      <div class="header-tools">${button('רגע של שקט', 'pause', 'quiet-link header-pause')}</div>` : ''}`;
+      </div>${inGame ? `${actProgress()}
+      <div class="header-tools">${state.screen === 'game' ? button(`${icon('pause')}<span>רגע של שקט</span>`, 'pause', 'header-button header-pause') : ''}
+        <button class="header-button header-menu" type="button" data-action="rail" aria-haspopup="dialog" aria-expanded="${railOpen}" aria-controls="game-rail">${icon('menu')}<span>תפריט</span></button>
+      </div>` : ''}`;
   }
-  header.querySelector('[data-action="rail"]')?.setAttribute('aria-expanded', String(railOpen));
+  for (const toggle of header.querySelectorAll('[data-action="rail"]')) toggle.setAttribute('aria-expanded', String(railOpen));
 }
 
-// The act progress in the header is also the button that opens the map.
+// The step in the header: where the evening stands, and the way into the menu.
 function actProgress() {
   const chapter = chapterAt();
-  return `<button class="act-progress" type="button" data-action="rail" aria-expanded="${railOpen}" aria-controls="game-rail">
-    <span class="act-symbols" aria-hidden="true">${chapters.map((item, index) =>
-      `<img class="act-symbol${index === state.act ? ' is-current' : ''}" src="assets/game/icons/${chapterSymbols[index]}.svg" alt="" width="24" height="24">`).join('')}</span>
-    <span class="act-label">מערכה ${state.act + 1} מתוך ${chapters.length} · ${cardText(chapter.shortTitle || chapter.title)}</span>
+  const summary = state.screen === 'summary';
+  const label = summary ? 'סיכום הערב' : `מערכה ${state.act + 1} מתוך ${chapters.length} · ${cardText(chapter.shortTitle || chapter.title)}`;
+  return `<button class="act-progress" type="button" data-action="rail" aria-haspopup="dialog" aria-expanded="${railOpen}" aria-controls="game-rail">
+    <span class="act-label">${label}</span>
+    <span class="act-segments" aria-hidden="true">${chapters.map((item, index) => {
+      const status = !summary && index === state.act ? 'current' : state.completed.includes(item.id) || summary ? 'done' : 'upcoming';
+      return `<span class="act-segment" data-status="${status}"></span>`;
+    }).join('')}</span>
   </button>`;
 }
 
@@ -233,8 +278,8 @@ function stepper() {
 }
 
 function addressChoices(context = 'onboarding') {
-  const descriptive = { f: 'אתן', m: 'אתם', x: 'ניסוח בלי מגדר' };
-  return `<fieldset class="address-field"><legend>לשון הפנייה במשחק</legend><div class="choice-grid address-choices">
+  const descriptive = { f: 'אתן', m: 'אתם', x: 'ניסוח ניטרלי' };
+  return `<fieldset class="address-field"><legend${context === 'onboarding' ? '' : ' class="sr-only"'}>לשון הפנייה</legend><div class="choice-grid address-choices">
     ${Object.entries(addressModes).map(([mode, label]) => `<label class="choice">
       <input type="radio" name="address" value="${mode}" ${state.address === mode ? 'checked' : ''}>
       <span><strong>${label}</strong>${context === 'onboarding' ? `<small>${descriptive[mode]}</small>` : ''}</span>
@@ -248,41 +293,54 @@ function addressExample() {
 
 function renderOnboard() {
   const agreements = [
-    ['בלי לתקן ובלי לייעץ', t('כשאחת מדברת, השנייה מקשיבה. אפשר לשאול מתוך סקרנות.', 'כשאחד מדבר, השני מקשיב. אפשר לשאול מתוך סקרנות.', 'בכל תור יש מקום לדבר ומקום להקשיב. אפשר לשאול מתוך סקרנות.')],
-    ['יש מקום לכל תשובה', 'גם למילה אחת, לשתיקה או לשינוי דעה באמצע.'],
-    ['מותר לדלג בלי להסביר', 'אפשר לבחור קלף אחר, לקחת רגע או לסיים בכל שלב.'],
+    ['בלי לתקן ובלי לייעץ', t('כשאחת מדברת, השנייה מקשיבה.', 'כשאחד מדבר, השני מקשיב.', 'בכל תור יש מקום לדבר ומקום להקשיב.')],
+    ['יש מקום לכל תשובה', 'גם למילה אחת, לשתיקה או לשינוי דעה.'],
+    ['מותר לדלג בלי להסביר', 'אפשר לבחור קלף אחר, לעצור או לסיים בכל שלב.'],
   ];
   let content;
   if (state.step === 1) {
     content = `
       <h1 id="setup-title" tabindex="-1" data-focus>עם מי הערב הזה?</h1>
-      <p class="lede">${t('אפשר להוסיף שמות או כינויים. הם יעזרו לכן לדעת של מי התור.', 'אפשר להוסיף שמות או כינויים. הם יעזרו לכם לדעת של מי התור.', 'אפשר להוסיף שמות או כינויים כדי שיהיה ברור של מי התור.')}</p>
-      <div class="name-grid">${state.names.map((name, index) => `<label><span><span class="name-label" data-index="${index}">${nameFieldLabel(index)}</span> <small>לא חובה</small></span>
+      <p class="lede">אפשר לכתוב שמות או כינויים, כדי שיהיה ברור של מי התור.</p>
+      <div class="name-grid">${state.names.map((name, index) => `<label><span><span class="name-label" data-index="${index}">${nameFieldLabel(index)}</span> · <small>לא חובה</small></span>
         <input name="name-${index}" data-name-index="${index}" maxlength="36" dir="auto" autocomplete="off" placeholder="${index ? 'למשל נועה' : 'למשל רוני'}" value="${escape(name)}"></label>`).join('')}</div>
       ${addressChoices()}
-      <p class="privacy-note">השמות נשמרים רק בדפדפן הזה. אפשר להשאיר את השדות ריקים.</p>`;
+      <p class="privacy-note">השמות נשמרים רק בדפדפן הזה.</p>`;
   } else if (state.step === 2) {
     content = `
-      <h1 id="setup-title" tabindex="-1" data-focus>הסכם קטן לפני ${t('שמתחילות', 'שמתחילים', 'הקלף הראשון')}</h1>
-      <p class="lede">אפשר לקרוא יחד בקול ולסמן כל סעיף. כששלושתם מסומנים, אפשר להמשיך.</p>
+      <h1 id="setup-title" tabindex="-1" data-focus>הסכם קטן לפני הקלף הראשון</h1>
+      <p class="lede">אפשר לקרוא יחד בקול ולסמן כל סעיף.</p>
       <div class="agreement-list">${agreements.map(([title, detail], index) => `<label class="agreement">
         <input type="checkbox" data-agreement="${index}" ${state.agreed[index] ? 'checked' : ''}><span><strong>${title}</strong><small>${detail}</small></span></label>`).join('')}</div>`;
   } else {
     content = `
       <h1 id="setup-title" tabindex="-1" data-focus>באיזה קצב לשחק?</h1>
-      <p class="lede">בכל שלב אפשר לעצור. המספרים כאן הם הצעה לכמה קלפים לפתוח בכל מערכה.</p>
+      <p class="lede">המספר הוא רק הצעה, ואפשר לעצור בכל שלב.</p>
       <fieldset><legend class="sr-only">בחירת קצב</legend><div class="choice-grid pace-choices">
         <label class="choice"><input type="radio" name="pace" value="3" ${state.pace === 3 ? 'checked' : ''}>
           <span><strong>ערב קליל</strong><small>3 קלפים למערכה · כ־45 דקות</small></span></label>
         <label class="choice"><input type="radio" name="pace" value="5" ${state.pace === 5 ? 'checked' : ''}>
-          <span><strong>ערב מלא</strong><small>5 קלפים למערכה · כשעה וחצי עד שעתיים</small></span></label>
+          <span><strong>ערב מלא</strong><small>5 קלפים למערכה · עד כשעתיים</small></span></label>
       </div></fieldset>`;
   }
-  app.innerHTML = `<div class="onboard-shell">${stepper()}
-    <section class="setup-panel" aria-labelledby="setup-title"><p class="eyebrow">שלב ${state.step} מתוך ${steps.length}</p>
-    <form id="setup-form">${content}<div class="actions">
-      <button class="primary" type="submit" ${state.step === 2 && !state.agreed.every(Boolean) ? 'disabled' : ''}>${state.step === 3 ? 'למערכה הראשונה' : 'להמשיך'}</button>
-      ${state.step > 1 ? button('לחזור', 'back', 'quiet-link') : ''}</div></form></section></div>`;
+  const locked = state.step === 2 && !state.agreed.every(Boolean);
+  // The footer is the same bar on every step: "הבא" at the end (left), "חזרה" at the start (right) from step 2.
+  app.innerHTML = `<form id="setup-form" class="onboard-shell" novalidate>
+    <div class="onboard-body"><div class="onboard-stage">${stepper()}
+      <section class="setup-panel" aria-labelledby="setup-title">${content}</section>
+    </div></div>
+    <div class="onboard-footer"><div class="onboard-footer-inner">
+      ${state.step > 1 ? button('חזרה', 'back', 'secondary onboard-back') : ''}
+      <p class="remaining" id="setup-remaining" tabindex="-1" aria-live="polite">${state.step === 2 ? remainingText() : ''}</p>
+      <button class="primary onboard-next" type="submit" aria-describedby="setup-remaining"${locked ? ' aria-disabled="true"' : ''}>${state.step === 3 ? 'למערכה הראשונה' : 'הבא'}</button>
+    </div></div>
+  </form>`;
+}
+
+function remainingText() {
+  const left = state.agreed.filter(agreed => !agreed).length;
+  if (!left) return '';
+  return left === 1 ? 'נשאר סעיף אחד לסמן' : `נשארו ${left} סעיפים לסמן`;
 }
 
 function chapterAt(index = state.act) {
@@ -293,66 +351,67 @@ function cardAt() {
   return chapterAt().cards.find(card => card.id === state.current);
 }
 
-function turnRoles() {
-  return `<div class="turn-roles" role="group" aria-label="התפקידים בתור הזה">
-    <span class="role-chip role-speaker">${roleLine(state.turn, 'speak')}</span>
-    <span class="role-chip role-listener">${roleLine(1 - state.turn, 'listen')}</span>
-  </div>`;
+// Who opened the open card. Saves from before V2 have no opener: there, a passed turn meant the partner was answering.
+function openerOf() {
+  return state.opener ?? (state.spoke ? 1 - state.turn : state.turn);
 }
 
-// "דנה מדברת", or in the mixed address "הדיבור אצל דנה".
-function roleLine(index, role) {
-  const name = `<bdi>${escape(nameFor(index))}</bdi>`;
-  const label = `<small>${roleName(role)}</small>`;
-  return state.address === 'x' ? `${label} ${name}` : `${name} ${label}`;
+// The turn toggle: both names as a segmented control. Tapping the other name passes the turn to them.
+function turnToggle() {
+  return `<div class="turn-block"><p class="aids-label" aria-hidden="true">של מי התור?</p>
+    <div class="turn-toggle" role="radiogroup" aria-label="של מי התור">${[0, 1].map(index => {
+      const active = index === state.turn;
+      return `<button type="button" role="radio" aria-checked="${active}" class="turn-segment role-chip ${active ? 'role-speaker' : 'role-listener'}"${active ? '' : ' data-action="turn"'}><bdi>${escape(nameFor(index))}</bdi>${active ? `<span class="sr-only"> · ${roleName()}</span>` : ''}</button>`;
+    }).join('')}</div></div>`;
 }
 
-function mapMarkup() {
-  return `<div class="rail-title"><p class="eyebrow">הערב שלנו</p><h2 id="rail-heading" tabindex="-1">מפת המערכות</h2></div>
+// The menu: one drawer from the end side (left), over the game and the summary.
+function drawerMarkup() {
+  const summary = state.screen === 'summary';
+  return `<aside id="game-rail" class="game-rail" data-open="${railOpen}" aria-labelledby="rail-heading">
+    <div class="drawer-head"><h2 id="rail-heading" tabindex="-1">התפריט</h2>${closeButton('rail-close', 'לסגור את התפריט')}</div>
+    <section class="drawer-section" aria-labelledby="drawer-acts"><h3 id="drawer-acts" class="drawer-title">המערכות</h3>
     <ol class="chapter-list">${chapters.map((chapter, index) => {
-      const status = index === state.act ? 'active' : state.completed.includes(chapter.id) ? 'done' : 'upcoming';
+      const here = index === state.act;
+      const started = chapter.cards.some(card => state.seen.includes(card.id));
+      const status = here ? 'active' : state.completed.includes(chapter.id) ? 'done' : started ? 'started' : 'upcoming';
+      const note = { active: 'כאן עכשיו', done: 'הסתיימה', started: 'התחלנו', upcoming: '' }[status];
       const contents = `<span class="chapter-num" aria-hidden="true">${systemIcon(index)}</span>
-        <span class="chapter-meta"><strong>${cardText(chapter.shortTitle || chapter.title)}</strong>
-        ${status === 'active' ? '<small>המערכה הנוכחית</small>' : status === 'done' ? '<small>הסתיימה</small>' : ''}</span>`;
-      return status === 'active' ? `<li class="chapter-item" data-status="active" aria-current="step">${contents}</li>` :
-        `<li>${button(contents, 'jump-ask', 'chapter-item chapter-link', `data-status="${status}" data-index="${index}"`)}</li>`;
-    }).join('')}</ol>${railControls()}`;
-}
-
-function railControls() {
-  return `<div class="rail-controls">
-      ${button(`<span>לשון הפנייה</span><small>${addressModes[state.address]}</small>`, 'language', 'rail-action')}
-      ${button(`<span>התובנות שלנו</span><small>${state.notes.length || ''}</small>`, 'notes', 'rail-action')}
-      ${button('לסיים את הערב', 'finish-ask', 'quiet-link rail-finish')}
-    </div>`;
+        <span class="chapter-meta"><strong>${cardText(chapter.shortTitle || chapter.title)}</strong>${note ? `<small>${note}</small>` : ''}</span>`;
+      return here && !summary ? `<li class="chapter-item" data-status="active" aria-current="step">${contents}</li>` :
+        `<li>${button(contents, 'jump-ask', 'chapter-item chapter-link', `data-status="${status}" data-index="${index}"${here ? ' aria-current="step"' : ''}`)}</li>`;
+    }).join('')}</ol></section>
+    <section class="drawer-section" aria-labelledby="drawer-address"><h3 id="drawer-address" class="drawer-title">לשון הפנייה</h3>
+      ${addressChoices('menu')}<p class="example" id="address-example">${addressExample()}</p></section>
+    <section class="drawer-section" aria-labelledby="drawer-notes"><h3 id="drawer-notes" class="drawer-title">התובנות שלנו</h3>
+      ${state.notes.length ? `${notesMarkup()}<p class="privacy-note">התובנות נשמרות בדפדפן הזה.</p>` : '<p class="drawer-empty">תובנות שנשמרות מהקלף יופיעו כאן.</p>'}</section>
+    <section class="drawer-section" aria-labelledby="drawer-end"><h3 id="drawer-end" class="drawer-title">סיום הערב</h3>
+      <div class="drawer-links">${summary ? '' : button('לסיים את הערב', 'finish-ask', 'quiet-link rail-finish')}
+      ${button('להתחיל ערב חדש', 'reset-ask', 'quiet-link')}</div></section>
+  </aside><div class="rail-scrim" aria-hidden="true"></div>`;
 }
 
 function renderGame() {
   const chapter = chapterAt();
   const card = cardAt();
   const onCard = state.phase === 'card' && card;
-  app.innerHTML = `<div class="game-layout" data-phase="${escape(state.phase)}">
-    <aside id="game-rail" class="game-rail" data-open="${railOpen}" aria-label="מפת המערכות והגדרות">${mapMarkup()}</aside>
-    <div class="rail-scrim" aria-hidden="true"></div>
-    ${['draw', 'card'].includes(state.phase) ? `<div class="turn-line">${turnRoles()}</div>` : ''}
-    <section class="stage" aria-label="שולחן המשחק">${stageMarkup(chapter, card)}</section>
-    ${onCard ? `<div class="table-aids">
-      <aside class="hint-panel" aria-label="קצה חוט ורמז הקשבה">${hintMarkup(card)}</aside>
+  if (onCard && state.opener == null) state.opener = openerOf();
+  app.innerHTML = `${drawerMarkup()}<div class="game-layout" data-phase="${escape(state.phase)}">
+    ${onCard ? `<aside class="table-aids" aria-label="עזרים לשיחה">
+      ${turnToggle()}
+      <section class="hint-panel" aria-label="קצה חוט ורמז הקשבה">${hintMarkup(card)}</section>
       ${inlineDepthMarkup(chapter)}
-    </div>${deckMarkup(chapter)}` : ''}
+    </aside>` : ''}
+    <section class="stage" aria-label="שולחן המשחק">${stageMarkup(chapter, card)}</section>
   </div>`;
 }
 
-// The act's remaining cards, face down beside the open one.
+// Cards still to come before the checkpoint: the open card is already out of the deck and not yet counted.
 function deckMarkup(chapter) {
-  // Cards still to come before the checkpoint: the open card is already out of the deck and not yet counted.
   const unseen = chapter.cards.filter(card => !state.seen.includes(card.id)).length;
   const left = Math.min(unseen, state.pace - state.count - 1);
-  if (left <= 0) return '<div class="table-deck" aria-hidden="true"></div>';
-  return `<div class="table-deck">
-    <div class="deck-backs" aria-hidden="true"><span class="deck-back"></span><span class="deck-back"></span></div>
-    <p class="deck-count">${left === 1 ? 'עוד קלף אחד במערכה' : `עוד ${left} קלפים במערכה`}</p>
-  </div>`;
+  if (left <= 0) return '';
+  return `<p class="deck-count">${left === 1 ? 'עוד קלף אחד במערכה' : `עוד ${left} קלפים במערכה`}</p>`;
 }
 
 function stageMarkup(chapter, card) {
@@ -361,35 +420,65 @@ function stageMarkup(chapter, card) {
   if (state.phase === 'checkpoint') return checkpoint(chapter);
   if (state.phase === 'bridge') return `<article class="chapter-intro">
     <p class="card-symbol">${systemIcon(depthAct)}</p><h1 tabindex="-1" data-focus>רגע של אוויר</h1>
-    <p>אפשר לקחת לגימה ולחשוב על משהו קטן ונעים שהיה היום. גם שקט לכמה רגעים יכול להספיק.</p>
+    <p>אפשר לקחת לגימה ולחשוב על משהו קטן ונעים מהיום.</p>
     <div class="actions">${button('לבחירת קלף', 'draw', 'primary')}${button('למערכה הבאה', 'next-act', 'quiet-link')}</div></article>`;
   return openCard(chapter, card);
 }
 
+// The chapter card's sentence and tags, per act (docs/COPY-V2.md). Written in the first person plural, so one wording fits every address.
+const gateCopy = [
+  ['נתחיל בקלילות, עם דברים קטנים שלא יצא לשאול עליהם לאחרונה.', 'שאלות קלות', 'שיחה · בחירה · ניחוש'],
+  ['נחזור בעדינות לימים שבהם כבר ידענו מה מדליק אותנו.', 'שאלות אישיות יותר', 'שיחה · דימוי · ניחוש'],
+  ['נניח בצד את התוכניות לחמש שנים ונדבר על קצב, סקרנות ודמיון.', 'שאלות קלות', 'שיחה · בחירה · ניחוש'],
+  ['ניגע ברכות במשקל שקט מהעבר, עם סקאלות תחושה ורגעי אוויר.', 'שאלות אישיות יותר', 'עומק · סקאלה · רגעי אוויר'],
+  ['נאסוף בנחת את מה שהיה טוב הערב, בלי התחייבויות גדולות.', 'שאלות קלות', 'שיחה · בחירה'],
+];
+
+function chapterTags(chapter) {
+  const [, depth, kinds] = gateCopy[state.act] || gateCopy[0];
+  const unseen = chapter.cards.filter(card => !state.seen.includes(card.id)).length;
+  const tonight = Math.max(0, Math.min(state.pace - state.count, unseen));
+  const count = tonight === 1 ? 'קלף אחד במערכה' : `${tonight} קלפים במערכה`;
+  return [count, chapter.isDeep && state.depth === 'soft' ? 'שאלות רכות' : depth, kinds];
+}
+
+// The gate is a chapter card: what waits in the act at the start side, and a dark art tile at the end side.
 function chapterIntro(chapter) {
   const deep = chapter.isDeep;
   const depthApproved = deep && state.depth === 'full';
-  return `<article class="chapter-intro"><p class="card-symbol">${systemIcon(state.act)}</p>
-    <p class="eyebrow">${deep ? 'עומק בהסכמה' : 'פתיחת מערכה'}</p>
-    <h1 tabindex="-1" data-focus>${cardText(chapter.title)}</h1><p>${cardText(chapter.description)}</p>
-    ${deep ? `<p>${depthApproved ? 'שני הצדדים הסכימו להעמיק.' : 'אפשר להמשיך בשאלות רכות, או לפתוח שאלות עומק אם שני הצדדים מסכימים.'}</p>
-      <div class="actions depth-paths">
+  const sentence = (gateCopy[state.act] || gateCopy[0])[0];
+  const actions = deep ? `<div class="actions depth-paths">
       ${depthApproved ? button('לבחירת קלף', 'draw', 'primary') : ''}
-      ${button('להמשיך בשאלות רכות', 'depth-soft', depthApproved ? 'quiet-link' : 'primary')}
+      ${button('להמשיך בשאלות רכות', 'depth-soft', depthApproved ? 'quiet-link' : 'primary', depthApproved ? '' : 'aria-describedby="soft-note"')}
+      ${depthApproved ? '' : '<p class="action-note" id="soft-note">נשארים במערכה, בניסוח עדין יותר.</p>'}
       ${depthApproved ? '' : button('לבדוק אם מתאים להעמיק', 'depth-ask', 'quiet-link')}
       ${button('למערכה הבאה', 'depth-pass', 'quiet-link')}</div>` :
-    `<div class="actions">${button('לבחירת קלף', 'draw', 'primary')}</div>`}
-    </article>`;
+    `<div class="actions">${button('לבחירת קלף', 'draw', 'primary')}</div>`;
+  return `<article class="chapter-card">
+    <div class="chapter-info">
+      <p class="eyebrow">מערכה ${state.act + 1} מתוך ${chapters.length}</p>
+      <h1 tabindex="-1" data-focus>${cardText(chapter.title)}</h1>
+      <p class="chapter-lede">${sentence}</p>
+      ${deep ? `<p class="chapter-depth">${depthApproved ? 'שני הצדדים הסכימו להעמיק.' : 'אפשר להמשיך בשאלות רכות, או לפתוח שאלות עומק אם שני הצדדים מסכימים.'}</p>` : ''}
+      <ul class="tags" aria-label="מה מחכה במערכה">${chapterTags(chapter).map(tag => `<li class="tag">${tag}</li>`).join('')}</ul>
+      ${actions}
+      <details class="fold chapter-more"><summary>עוד על המערכה</summary>
+        <div class="fold-body"><p>${cardText(chapter.description)}</p>${chapter.tip ? `<p>${cardText(chapter.tip)}</p>` : ''}</div></details>
+    </div>
+    <div class="chapter-art" aria-hidden="true"><img src="assets/game/icons/${chapterSymbols[state.act]}.svg" alt="" width="200" height="200"></div>
+  </article>`;
 }
 
 function drawMarkup(chapter) {
   const offer = state.offered.map(id => chapter.cards.find(card => card.id === id)).filter(Boolean);
-  return `<article class="draw-area"><h1 tabindex="-1" data-focus>${offer.length === 1 ? 'נשאר קלף אחד במערכה' : 'איזה רמז מושך אותך?'}</h1>
-    <p>${offer.length === 1 ? 'אפשר לפתוח אותו או להמשיך הלאה.' : 'כל רמז מסתיר שאלה אחרת. אפשר לבחור את מה שמסקרן כרגע.'}</p>
+  // "למערכה הבאה" waits until at least one card in this act was opened.
+  const opened = chapter.cards.some(card => state.seen.includes(card.id));
+  return `<article class="draw-area"><h1 tabindex="-1" data-focus>${offer.length === 1 ? 'נשאר קלף אחד במערכה' : 'בוחרים קלף אחד'}</h1>
+    <p>${offer.length === 1 ? 'אפשר לפתוח אותו או להמשיך הלאה.' : 'הרמז אומר על מה הקלף, והתג אומר איך עונים עליו.'}</p>
     <div class="draw-grid">${offer.map(card => `<button class="card-back" type="button" data-action="reveal" data-id="${escape(card.id)}" aria-label="לפתוח: ${cardText(card.cue)} · ${drawLabel(card, chapter)}">
       <span class="back-design" aria-hidden="true"></span>
-      <span class="back-cue">${cardText(card.cue)}</span><span class="back-label">${drawLabel(card, chapter)}</span></button>`).join('')}</div>
-    ${button(state.act === chapters.length - 1 ? 'לסיכום הערב' : 'למערכה הבאה', 'next-act', 'quiet-link draw-next')}</article>`;
+      <span class="back-cue">${cardText(card.cue)}</span><span class="back-label tag">${drawLabel(card, chapter)}</span></button>`).join('')}</div>
+    ${opened ? button(state.act === chapters.length - 1 ? 'לסיכום הערב' : 'למערכה הבאה', 'next-act', 'quiet-link draw-next') : ''}</article>`;
 }
 
 function drawLabel(card, chapter) {
@@ -403,12 +492,20 @@ function drawLabel(card, chapter) {
 function checkpoint(chapter) {
   const more = chapter.cards.some(card => !state.seen.includes(card.id));
   const last = state.act === chapters.length - 1;
-  const title = more ? 'יש מקום לעוד קלף?' : 'המערכה הזאת הגיעה לסופה';
+  const title = more ? 'יש מקום לעוד קלף?' : 'המערכה הזאת הסתיימה';
   return `<article class="chapter-intro checkpoint"><p class="card-symbol">${systemIcon(state.act)}</p>
     <h1 tabindex="-1" data-focus>${title}</h1>
-    <p>${more ? 'אפשר לעצור כאן עם מה שכבר עלה, או להישאר לעוד שאלה אחת.' : 'אפשר לקחת רגע לפני שממשיכים.'}</p>
+    <p>${more ? 'אפשר לעצור כאן עם מה שעלה, או לפתוח עוד קלף אחד.' : 'אפשר לקחת רגע לפני שממשיכים.'}</p>
     <div class="actions">${button(last ? 'לסיכום הערב' : 'למערכה הבאה', 'next-act', 'primary')}
     ${more ? button('לפתוח עוד קלף', 'draw', 'quiet-link') : ''}</div></article>`;
+}
+
+// "גם רוני רוצה לענות? נגעו בשם שלה", until the partner who did not open the card has had the turn.
+function turnInvite() {
+  const other = 1 - openerOf();
+  if (state.spoke || state.turn === other) return '';
+  const whose = { f: ' שלה', m: ' שלו', x: ' במתג' }[state.address];
+  return `גם <bdi>${escape(nameFor(other))}</bdi> רוצה לענות? נגעו בשם${whose}.`;
 }
 
 function openCard(chapter, card) {
@@ -416,7 +513,8 @@ function openCard(chapter, card) {
   const labels = { spectrum: 'קלף סקאלה', imagery: 'קלף דימוי', wordpick: 'קלף מילים', guess: 'קלף ניחוש', relief: 'רגע של אוויר', deep: state.soften ? 'זווית רכה' : 'קלף עומק' };
   const motion = revealMotion ? ' is-revealed' : '';
   revealMotion = false;
-  return `<article class="open-card${motion}" data-kind="${escape(card.kind)}">
+  const invite = turnInvite();
+  return `<div class="card-scroll"><article class="open-card${motion}" data-kind="${escape(card.kind)}">
     <div class="card-head" aria-hidden="true"><img class="card-head-symbol" src="assets/game/icons/${chapterSymbols[state.act]}.svg" alt="" width="160" height="160"></div>
     <div class="card-content">
     <p class="card-top">${systemIcon(state.act)}<span>${labels[card.kind] || 'קלף שיחה'}</span><span>${cardText(card.cue)}</span></p>
@@ -427,12 +525,14 @@ function openCard(chapter, card) {
     </div>
     ${widgetMarkup(card)}</div>
     <div class="card-actions">
-      ${button('לשמור תובנה', 'note', 'quiet-link card-note')}
-      ${card.softAlt && !state.soften ? button('זווית רכה יותר', 'soften', 'quiet-link card-soften') : ''}
-      ${button('לדלג בלי להסביר', 'skip', 'quiet-link card-skip')}
+      ${button(`${icon('note')}<span>לשמור תובנה</span>`, 'note', 'quiet card-note')}
+      ${button(`${icon('skip')}<span>לדלג בלי להסביר</span>`, 'skip', 'quiet card-skip')}
+      ${card.softAlt && !state.soften ? button(`${icon('soften')}<span>לזווית רכה</span>`, 'soften', 'quiet card-soften') : ''}
     </div>
-  </article><div class="stage-actions">
-    ${button(state.spoke ? 'סיימנו · לקלף הבא' : 'סיימתי לדבר', 'complete', 'primary')}${button('להחליף תור', 'turn', 'quiet-link')}
+  </article></div><div class="stage-actions">
+    <p class="turn-hint"${invite ? '' : ' data-empty="true"'}>${invite}</p>
+    ${button('לקלף הבא', 'complete', 'primary')}
+    ${deckMarkup(chapter)}
   </div>`;
 }
 
@@ -448,21 +548,23 @@ function depthChoiceFields(choices, attribute, label, nameOnly = false) {
 
 function inlineDepthStatus() {
   const count = inlineDepthChoices.filter(Boolean).length;
-  return ['מעמיקים רק אם שני הצדדים מסמנים.', 'סומנה הסכמה אחת. אפשר בהחלט להישאר עם הקלף הזה.', 'שני הצדדים מסכימים. עוברים רק בלחיצה על ״לשכבת העומק״.'][count];
+  return ['מעמיקים רק אם שני הצדדים מסמנים.', 'אפשר בהחלט להישאר עם הקלף הזה.', 'שני הצדדים מסכימים. עוברים רק בלחיצה.'][count];
 }
 
+// The consent component: a title, a folded explanation, one switch per partner, and a separate tap to move.
 function inlineDepthMarkup(chapter) {
   if (chapter.isDeep || depthAct < 0 || chapters[depthAct].cards.every(card => state.seen.includes(card.id))) return '';
   const agreed = inlineDepthChoices.every(Boolean);
   return `<section class="inline-depth" aria-labelledby="inline-depth-title">
     <h2 id="inline-depth-title">להעמיק יחד?</h2>
-    <p>שכבת העומק היא מערכה נפרדת, עם שאלות אישיות יותר. עוברים אליה רק אם שני הצדדים מסמנים, ואפשר לחזור לכאן מהמפה.</p>
+    <details class="consent-more"><summary>מה זה אומר?</summary>
+      <p>שכבת העומק היא מערכה נפרדת, עם שאלות אישיות יותר. עוברים אליה רק אם שני הצדדים מסמנים, ואפשר לחזור לכאן מהתפריט.</p></details>
     <fieldset class="inline-depth-choices"><legend class="sr-only">הסכמה נפרדת להעמקה</legend>
       ${depthChoiceFields(inlineDepthChoices, 'data-inline-depth-choice', 'מתאים לי להעמיק', true)}
     </fieldset>
     <div class="inline-depth-footer">
       <p id="inline-depth-status" role="status">${inlineDepthStatus()}</p>
-      ${button('לשכבת העומק', 'inline-depth-full', 'quiet-link', `aria-describedby="inline-depth-status" ${agreed ? '' : 'disabled'}`)}
+      ${button('לשכבת העומק', 'inline-depth-full', 'secondary', `aria-describedby="inline-depth-status" ${agreed ? '' : 'disabled'}`)}
     </div>
   </section>`;
 }
@@ -478,7 +580,7 @@ function widgetMarkup(card) {
       <input id="spectrum" type="range" min="0" max="100" step="1" value="${value}" dir="ltr"
         aria-describedby="spectrum-start spectrum-end" aria-valuetext="${escape(spectrumText(card, value))}">
       <div class="spectrum-labels" dir="ltr"><span dir="rtl" id="spectrum-start">${cardText(card.leftLabel)}</span><span dir="rtl" id="spectrum-end">${cardText(card.rightLabel)}</span></div>
-      ${!state.selection ? button('זה המקום שלי כרגע', 'range-confirm', 'quiet-link range-confirm') : ''}
+      ${state.selection ? '<p class="range-done">הבחירה נקלטה</p>' : button('זה המקום שלי כרגע', 'range-confirm', 'quiet-link range-confirm')}
       <div id="widget-feedback" aria-live="polite">${selectionMarkup(card)}</div></div>`;
   }
   const choices = card.kind === 'imagery' ? card.images : card.kind === 'wordpick' ? card.words :
@@ -532,44 +634,58 @@ function startersFor(card) {
 }
 
 function hintMarkup(card, mobile = false) {
-  const active = state.phase === 'card' && card;
-  const emphasis = active ? 'מילה אחת יכולה להספיק.' : 'כאן יחכו לכן דרכים להתחיל לענות, כשהקלף ייפתח.';
-  const starters = active ? startersFor(card) : [];
+  const starters = startersFor(card);
   const chosen = state.hint !== null && starters[state.hint];
-  const listener = active && ((state.soften && card.softAlt?.hint) || card.hint);
+  const listener = (state.soften && card.softAlt?.hint) || card.hint;
   const optionsId = mobile ? 'mobile-hint-options' : 'hint-options';
-  return `${mobile ? '' : `<div class="hint-heading"><div><p class="eyebrow">מרחב למילים</p><h2>קצה חוט</h2></div></div>`}
-    <p class="hint-empty">${active ? emphasis : t(emphasis, 'כאן יחכו לכם דרכים להתחיל לענות, כשהקלף ייפתח.', 'כאן יופיעו דרכים להתחיל לענות, כשהקלף ייפתח.')}</p>
-    ${!mobile && active && starters.length ? button(state.hintOpen ? 'להסתיר התחלות משפט' : 'לפתוח התחלות משפט', 'hint', 'hint-toggle quiet-link',
+  const open = mobile || state.hintOpen;
+  return `${mobile ? '' : '<h2 class="aids-title">קצה חוט</h2>'}
+    <p class="hint-empty">מילה אחת יכולה להספיק.</p>
+    ${!mobile && starters.length ? button(`<span>התחלות משפט</span><span class="fold-mark" aria-hidden="true"></span>`, 'hint', 'hint-toggle',
       `aria-expanded="${state.hintOpen}" aria-controls="${optionsId}"`) : ''}
-    ${(mobile || state.hintOpen) && active && starters.length ? `<div id="${optionsId}" class="hint-options">${starters.map((starter, index) =>
+    ${open && starters.length ? `<div id="${optionsId}" class="hint-options">${starters.map((starter, index) =>
       button(cardText(starter.label), 'starter', 'hint-choice', `data-index="${index}" aria-pressed="${state.hint === index}"`)).join('')}
       <div class="hint-reply" aria-live="polite">${chosen ? `<div class="reflection"><p>${cardText(chosen.reply)}</p>${chosen.followup ? `<p>${cardText(chosen.followup)}</p>` : ''}</div>` : ''}</div></div>` : `<div id="${optionsId}" hidden></div>`}
     ${listener ? `<div class="listener"><h3>להקשבה · <bdi>${escape(nameFor(1 - state.turn))}</bdi></h3><p>${cardText(listener)}</p></div>` : ''}`;
 }
 
+// Each marked choice with the cue of its card: "מזג אוויר פנימי · באמצע הסקאלה".
+function markedChoices() {
+  const cues = new Map(chapters.flatMap(chapter => chapter.cards.map(card => [card.id, card.cue])));
+  const seen = new Set();
+  return state.picks.filter(pick => pick.label).map(pick => {
+    const cue = cues.get(pick.key.split(':')[0]);
+    const text = `${cue ? `${window.GAME_TEXT(cue, state.address)} · ` : ''}${window.GAME_TEXT(pick.label, state.address)}`;
+    if (seen.has(text)) return null;
+    seen.add(text);
+    return text;
+  }).filter(Boolean);
+}
+
 function renderSummary() {
   const themes = repeatedThemes();
   const reflection = eveningReflection(themes);
-  const marked = [...new Set(state.picks.map(pick => pick.label).filter(Boolean))];
-  app.innerHTML = `<section class="summary-panel">
-    <p class="eyebrow">סגירת הערב</p>
-    <h1 tabindex="-1" data-focus>מה נשאר איתנו?</h1>
-    <p class="lede">רגע להניח את הקלפים ולשים לב למה שעלה בשיחה.</p>
-    <div class="summary-grid">
-      <article class="summary-sheet"><h2>מה בחרנו הערב</h2>
-        ${marked.length ? `<ul class="summary-choices">${marked.map(label => `<li>${cardText(label)}</li>`).join('')}</ul>` : ''}
-        ${themes.length ? `<p class="summary-themes">${themes.map(theme => cardText(deck.eveningReflections[theme]?.label || theme)).join(' · ')}</p>` : ''}
-        <p class="summary-explain">${themes.length ? 'אלה נושאים שעלו מתוך הבחירות שסומנו. אפשר לבחור מה מהם עדיין מרגיש מתאים.' : 'אפשר לקחת מהערב מילה, רגע קטן או שאלה שנעים לזכור.'}</p>
-        <h3>משהו קטן לשבוע הקרוב</h3><p>${reflection.step}</p>
-      </article>
-      <article class="summary-sheet"><h2>התובנות שלנו</h2>${notesMarkup()}
-        ${button('להוסיף תובנה', 'note', 'quiet-link')}
-      </article>
+  const marked = markedChoices();
+  app.innerHTML = `${drawerMarkup()}<div class="summary-scroll"><section class="summary-panel" aria-labelledby="summary-title">
+    <div class="summary-head">
+      <div><p class="eyebrow">סגירת הערב</p>
+      <h1 id="summary-title" tabindex="-1" data-focus>הערב שלנו</h1>
+      <p class="lede">רגע להניח את הקלפים ולשים לב למה שעלה.</p></div>
+      ${closeButton('resume-game', 'לסגור את הסיכום ולחזור למשחק')}
     </div>
-    <div class="actions">${button('להעתיק את הסיכום', 'copy', 'primary')}${button('להתחיל ערב חדש', 'reset-ask', 'quiet-link')}</div>
-    <p class="privacy-note">המשחק לא מקליט את השיחה. השמות, הבחירות המסומנות והתובנות שנשמרו נשארים בדפדפן הזה.</p>
-  </section>`;
+    <details class="fold" open><summary>מה עלה הערב</summary><div class="fold-body">
+      ${themes.length ? `<p class="summary-themes">${themes.map(theme => cardText(deck.eveningReflections[theme]?.label || theme)).join(' · ')}</p>` : ''}
+      ${marked.length ? `<ul class="summary-choices">${marked.map(text => `<li>${escape(text)}</li>`).join('')}</ul>
+        <p class="summary-explain">מתוך מה שסימנו על המסך.</p>` : '<p>הערב עבר בשיחה, בלי בחירות על המסך.</p>'}
+    </div></details>
+    <details class="fold"><summary>התובנות שלנו${state.notes.length ? ` <span class="fold-count">${state.notes.length}</span>` : ''}</summary><div class="fold-body">
+      ${state.notes.length ? notesMarkup() : '<p>לא נשמרו תובנות הערב, וזה בסדר.</p>'}
+      ${button('להוסיף תובנה', 'note', 'quiet-link')}
+    </div></details>
+    <details class="fold"><summary>משהו קטן לשבוע</summary><div class="fold-body"><p>${reflection.step}</p></div></details>
+    <div class="actions">${button('להעתיק את הסיכום', 'copy', 'primary')}${button('לחזור למשחק', 'resume-game', 'secondary')}</div>
+    <p class="privacy-note">בלי הקלטה: השמות, הבחירות והתובנות נשמרים רק בדפדפן הזה.</p>
+  </section></div>`;
 }
 
 function repeatedThemes() {
@@ -583,7 +699,6 @@ function eveningReflection(themes) {
 }
 
 function notesMarkup() {
-  if (!state.notes.length) return '<p>אפשר לשמור כאן משפט או רגע קטן שכדאי לזכור.</p>';
   return `<ul class="notes-list">${state.notes.map(note => `<li>${escape(note)}</li>`).join('')}</ul>`;
 }
 
@@ -596,22 +711,24 @@ function openDialog(type, trigger) {
   dialog.showModal();
 }
 
-function dialogActions(primary, secondary = button('לחזור', 'dismiss', 'quiet-link')) {
+function dialogActions(primary, secondary = '') {
   return `<div class="dialog-actions">${primary}${secondary}</div>`;
 }
+
+// What the X says it does, per layer.
+const closeLabels = {
+  note: 'לסגור בלי לשמור', 'mobile-hint': 'לסגור ולחזור לקלף', pause: 'לסגור ולחזור לקלפים',
+  jump: 'לסגור ולהישאר במערכה הזאת', depth: 'לסגור בלי לבחור', finish: 'לסגור ולהמשיך לשחק', reset: 'לסגור בלי למחוק',
+};
 
 function renderDialog() {
   let title;
   let body;
-  if (dialogType === 'language') {
-    title = 'איך נעים שהמשחק ידבר?';
-    body = `${addressChoices('dialog')}<p class="example" id="dialog-example" aria-live="polite">${addressExample()}</p>
-      ${dialogActions(button('לחזור למשחק', 'dismiss', 'primary'), '')}`;
-  } else if (dialogType === 'pause') {
+  if (dialogType === 'pause') {
     title = 'רגע של שקט';
-    body = `<p>אפשר להניח את המסך, לקחת לגימה או פשוט לשבת רגע יחד. השולחן יחכה בדיוק כאן.</p>
+    body = `<p>אפשר להניח את המסך ולשבת רגע יחד.</p>
       <p>אפשר גם לסגור את המסך. הכול נשמר בדפדפן הזה, וממשיכים בדיוק מאותו קלף.</p>
-      ${dialogActions(button('לחזור לקלפים', 'dismiss', 'primary'), '')}`;
+      ${dialogActions(button('לחזור לקלפים', 'dismiss', 'primary'))}`;
   } else if (dialogType === 'depth') {
     title = 'מתאים לפתוח שאלות עומק?';
     body = `<p>${t('כל אחת מסמנת לעצמה אם זה מתאים עכשיו. כששתיכן מסמנות, אפשר לפתוח את קלפי העומק.',
@@ -625,11 +742,7 @@ function renderDialog() {
     title = 'קצה חוט';
     const card = cardAt();
     const wording = state.soften && card.softAlt ? card.softAlt : card;
-    body = `${wording.sub ? `<p>${cardText(wording.sub)}</p>` : ''}${hintMarkup(card, true)}${dialogActions(button('לחזור לקלף', 'dismiss', 'primary'), '')}`;
-  } else if (dialogType === 'notes') {
-    title = 'התובנות שלנו';
-    body = `${notesMarkup()}<p class="privacy-note">התובנות נשמרות בדפדפן הזה.</p>
-      ${dialogActions(button('להוסיף תובנה', 'note-from-list', 'primary'))}`;
+    body = `${wording.sub ? `<p>${cardText(wording.sub)}</p>` : ''}${hintMarkup(card, true)}${dialogActions(button('לחזור לקלף', 'dismiss', 'primary'))}`;
   } else if (dialogType === 'note') {
     title = 'מה כדאי לשמור מהשיחה?';
     body = `<form id="note-form"><label for="note-draft">תובנה קצרה</label>
@@ -638,20 +751,22 @@ function renderDialog() {
       ${dialogActions(`<button class="primary" type="submit" ${noteDraft.trim() ? '' : 'disabled'}>לשמור</button>`)}
       </form>`;
   } else if (dialogType === 'finish') {
-    title = 'לסיים את הערב כאן?';
-    body = `<p>אפשר לסיים בכל שלב. הבחירות שסומנו והתובנות שנשמרו יחכו בסיכום, ומשם כבר לא חוזרים לקלפים.</p>
-      ${dialogActions(button('לסיכום הערב', 'finish', 'primary'), button('להמשיך לשחק', 'dismiss', 'quiet-link'))}`;
+    title = 'לסיים את הערב?';
+    body = `<p>הבחירות והתובנות יחכו בסיכום, ומשם אפשר גם לחזור לשחק.</p>
+      ${dialogActions(button('לסיכום הערב', 'finish', 'primary'), button('להמשיך לשחק', 'dismiss', 'secondary'))}`;
   } else if (dialogType === 'jump') {
-    title = `לעבור למערכה ״${cardText(chapterAt(jumpTarget).shortTitle || chapterAt(jumpTarget).title)}״?`;
-    body = `<p>אפשר לחזור למערכה הנוכחית דרך המפה ולהמשיך מאותו מקום.</p>
-      ${dialogActions(button('לעבור מערכה', 'jump', 'primary'))}`;
+    title = `לעבור ל״${cardText(chapterAt(jumpTarget).shortTitle || chapterAt(jumpTarget).title)}״?`;
+    body = `<p>אפשר לחזור לכאן מהתפריט ולהמשיך מאותו מקום.</p>
+      ${dialogActions(button('לעבור למערכה', 'jump', 'primary'), button('להישאר כאן', 'dismiss', 'secondary'))}`;
   } else if (dialogType === 'reset') {
     title = 'להתחיל ערב חדש?';
-    const summaryTip = launch.hidden ? ' אפשר להעתיק את הסיכום לפני כן.' : '';
-    body = `<p>ערב חדש ימחק מהדפדפן הזה את השמות, הבחירות והתובנות שנשמרו. אי אפשר לשחזר אותם.${summaryTip}</p>
-      ${dialogActions(button('להתחיל ערב חדש', 'reset', 'primary'), button('לא עכשיו', 'dismiss', 'quiet-link', 'autofocus'))}`;
+    const summaryTip = state.screen === 'summary' && launch.hidden ? '<p>כדאי להעתיק את הסיכום לפני כן.</p>' : '';
+    body = `<p>ערב חדש ימחק מהדפדפן הזה את השמות, הבחירות והתובנות, ואי אפשר לשחזר אותם.</p>${summaryTip}
+      ${dialogActions(button('להתחיל ערב חדש', 'reset', 'primary'), button('לא עכשיו', 'dismiss', 'secondary', 'autofocus'))}`;
   }
-  dialog.innerHTML = `<div class="dialog-content"><h2 id="dialog-title">${title}</h2>${body}</div>`;
+  // The finish question is a calm sheet from the bottom, not a warning in the middle.
+  dialog.classList.toggle('is-sheet', dialogType === 'finish');
+  dialog.innerHTML = `<div class="dialog-content"><div class="dialog-head"><h2 id="dialog-title">${title}</h2>${closeButton('dismiss', closeLabels[dialogType])}</div>${body}</div>`;
 }
 
 function closeDialog(restoreFocus = true) {
@@ -661,7 +776,7 @@ function closeDialog(restoreFocus = true) {
   returnFocus = null;
 }
 
-// The map is a panel over the table at every size; the header's act progress opens it.
+// The menu is a drawer over the game and the summary; the header's step and "תפריט" open it.
 function setRail(open, moveFocus = true) {
   railOpen = open;
   const rail = app.querySelector('#game-rail');
@@ -669,19 +784,19 @@ function setRail(open, moveFocus = true) {
   for (const toggle of header.querySelectorAll('[data-action="rail"]')) toggle.setAttribute('aria-expanded', String(open));
   applyRailInert();
   if (!moveFocus) return;
-  // Start at the panel's heading, so the map is announced before its controls.
+  // Start at the drawer's heading, so the menu is announced before its controls.
   if (open) rail?.querySelector('#rail-heading')?.focus({ preventScroll: true });
-  else header.querySelector('[data-action="rail"]')?.focus({ preventScroll: true });
+  else header.querySelector('.header-menu')?.focus({ preventScroll: true });
 }
 
-// While the map is open, everything behind its scrim is inert, so Tab stays inside the panel.
+// While the menu is open, everything behind its scrim is inert, so Tab stays inside the drawer.
 function applyRailInert() {
   const rail = app.querySelector('#game-rail');
   const open = railOpen && Boolean(rail);
-  if (rail?.parentElement) {
-    for (const element of rail.parentElement.children) if (element !== rail) element.inert = open;
+  for (const element of app.children) {
+    if (element !== rail && !element.classList.contains('rail-scrim')) element.inert = open;
   }
-  for (const control of header.querySelectorAll('a, button')) if (control.dataset.action !== 'rail') control.inert = open;
+  for (const control of header.querySelectorAll('a, button')) control.inert = open;
 }
 
 function begin() {
@@ -694,6 +809,7 @@ function clearCard() {
   inlineDepthChoices = [false, false];
   state.current = null;
   state.spoke = 0;
+  state.opener = null;
   state.soften = false;
   state.hint = null;
   state.hintOpen = false;
@@ -727,18 +843,22 @@ function reveal(id) {
   state.seen.push(card.id);
   state.soften = state.depth === 'soft' && Boolean(card.softAlt);
   state.phase = 'card';
+  state.opener = state.turn;
+  state.spoke = 0;
   revealMotion = true;
+  completeReadyAt = performance.now() + 600;
   show('top');
 }
 
 function endCard(answered) {
   inlineDepthChoices = [false, false];
-  // When both spoke, the turn already passed once on this card, so the partner who answered second opens the next one.
-  const passed = state.spoke > 0;
+  // The next card is opened by the partner who did not open this one, whoever answered last.
+  const opener = openerOf();
   state.spoke = 0;
+  state.opener = null;
   if (answered) {
     state.count++;
-    if (!passed) state.turn = 1 - state.turn;
+    state.turn = 1 - opener;
   } else {
     const skipped = cardAt().id;
     state.picks = state.picks.filter(pick => pick.key !== skipped + ':choice' && pick.key !== skipped + ':starter');
@@ -763,7 +883,7 @@ function nextAct() {
 }
 
 function changeAct(index, afterChange = () => show('top')) {
-  const progressFields = ['phase', 'current', 'offered', 'count', 'depth', 'soften', 'hint', 'hintOpen', 'selection', 'spoke'];
+  const progressFields = ['phase', 'current', 'offered', 'count', 'depth', 'soften', 'hint', 'hintOpen', 'selection', 'spoke', 'opener'];
   state.actProgress[state.act] = {
     ...Object.fromEntries(progressFields.map(field => [field, state[field]])),
     turn: state.turn,
@@ -779,6 +899,7 @@ function changeAct(index, afterChange = () => show('top')) {
 
 function finish() {
   closeDialog(false);
+  railOpen = false;
   state.screen = 'summary';
   show('top');
 }
@@ -820,13 +941,18 @@ function selectStarter(index) {
 async function copySummary() {
   const themes = repeatedThemes();
   const reflection = eveningReflection(themes);
-  const chosen = [...new Set(state.picks.map(pick => pick.label).filter(Boolean).map(label => window.GAME_TEXT(label, state.address)))];
-  const lines = [gameName, 'סיכום הערב', ...themes.map(theme => deck.eveningReflections[theme]?.label || theme),
-    ...(chosen.length ? ['מה בחרנו הערב', ...chosen] : []),
-    ...(state.notes.length ? ['התובנות שלנו', ...state.notes] : []),
-    'משהו קטן לשבוע הקרוב', reflection.step];
+  const marked = markedChoices();
+  const date = new Date().toLocaleDateString('he-IL');
+  const sections = [
+    [`${gameName} · סיכום הערב · ${date}`],
+    ['מה עלה הערב', ...(themes.length ? [themes.map(theme => window.GAME_TEXT(deck.eveningReflections[theme]?.label || theme, state.address)).join(' · ')] : []),
+      ...(marked.length ? marked : ['הערב עבר בשיחה, בלי בחירות על המסך.'])],
+    ...(state.notes.length ? [['התובנות שלנו', ...state.notes]] : []),
+    ['משהו קטן לשבוע', window.GAME_TEXT(reflection.step, state.address)],
+  ];
+  const text = sections.map(lines => lines.join('\n')).join('\n\n');
   try {
-    await navigator.clipboard.writeText(lines.join('\n'));
+    await navigator.clipboard.writeText(text);
     notify('הסיכום הועתק.');
   } catch {
     // Reuse the fallback field, so repeated presses do not stack copies.
@@ -836,11 +962,16 @@ async function copySummary() {
       input.setAttribute('aria-label', 'סיכום להעתקה');
       app.querySelector('.summary-panel').append(input);
     }
-    input.value = lines.join('\n');
+    input.value = text;
     input.focus();
     input.select();
     notify('הסיכום מסומן למטה. אפשר להעתיק אותו בלחיצה ארוכה.');
   }
+}
+
+// After the scale is placed, the confirm link gives way to a quiet line.
+function confirmRange() {
+  app.querySelector('[data-action="range-confirm"]')?.replaceWith(Object.assign(document.createElement('p'), { className: 'range-done', textContent: 'הבחירה נקלטה' }));
 }
 
 const actions = {
@@ -851,22 +982,20 @@ const actions = {
   advance() { state.step++; show('top'); },
   back() { if (state.step > 1) { state.step--; show('top'); } },
   rail() { setRail(!railOpen); },
-  language(trigger) { openDialog('language', trigger); },
+  'rail-close'() { setRail(false); },
   pause(trigger) { openDialog('pause', trigger); },
-  notes(trigger) { openDialog('notes', trigger); },
   note(trigger) { openDialog('note', trigger); },
-  'note-from-list'() {
-    dialogType = 'note';
-    noteDraft = '';
-    renderDialog();
-    dialog.querySelector('#note-draft')?.focus();
-  },
   'finish-ask'(trigger) { openDialog('finish', trigger); },
   'jump-ask'(trigger) {
     jumpTarget = Number(trigger.dataset.index);
     openDialog('jump', trigger);
   },
-  jump() { closeDialog(false); changeAct(jumpTarget); },
+  jump() {
+    closeDialog(false);
+    // From the summary, a jump also goes back into the game.
+    state.screen = 'game';
+    changeAct(jumpTarget);
+  },
   'reset-ask'(trigger) { openDialog('reset', trigger); },
   'depth-ask'(trigger) { openDialog('depth', trigger); },
   'depth-full'() {
@@ -890,26 +1019,19 @@ const actions = {
   draw,
   reveal(trigger) { reveal(trigger.dataset.id); },
   'next-act': nextAct,
+  // One press closes the card. The guard keeps the second tap of the reveal from landing here.
   complete() {
-    if (state.phase !== 'card' || performance.now() < passReadyAt) return;
-    if (state.spoke) {
-      endCard(true);
-      return;
-    }
-    // The opener finished: the partner answers the same card.
-    state.spoke = 1;
-    state.turn = 1 - state.turn;
-    passReadyAt = performance.now() + 600;
-    show();
-    app.querySelector('[data-action="complete"]')?.focus({ preventScroll: true });
-    notify(`התור של ${nameFor(state.turn)}`);
+    if (state.phase !== 'card' || performance.now() < completeReadyAt) return;
+    endCard(true);
   },
   skip() { endCard(false); },
   soften() { state.soften = true; state.hint = null; show('top'); },
+  // The other name in the turn toggle: the turn passes, on the same card.
   turn() {
     state.turn = 1 - state.turn;
+    if (state.phase === 'card' && state.turn !== openerOf()) state.spoke = 1;
     show();
-    app.querySelector('[data-action="turn"]')?.focus({ preventScroll: true });
+    app.querySelector('.turn-toggle [aria-checked="true"]')?.focus({ preventScroll: true });
     notify(`התור של ${nameFor(state.turn)}`);
   },
   hint() {
@@ -923,41 +1045,63 @@ const actions = {
     setSelection(Number(trigger.dataset.index));
     for (const option of app.querySelectorAll('[data-action="pick"]')) option.setAttribute('aria-pressed', String(option === trigger));
   },
-  'range-confirm'(trigger) {
+  'range-confirm'() {
     const range = document.querySelector('#spectrum');
     setSelection(Number(range.value));
-    trigger.remove();
+    confirmRange();
     range.focus({ preventScroll: true });
   },
   finish,
+  // From the summary back to the game, at the point where the evening stopped.
+  'resume-game'() {
+    railOpen = false;
+    state.screen = 'game';
+    show('top');
+  },
   copy: copySummary,
   reset() {
     const fromLaunch = !launch.hidden;
     state = { ...initialState(), address: fromLaunch ? defaultAddress : state.address };
     railOpen = false;
     inlineDepthChoices = [false, false];
-    clearTimeout(noticeTimer);
-    announcement.classList.remove('shown');
-    announcement.textContent = '';
+    clearNotice();
     closeDialog(false);
     if (fromLaunch) openGame();
     else show('top');
   },
 };
 
+// Touch devices only show :active when the page listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 document.addEventListener('click', event => {
   if (event.target.closest('.rail-scrim')) {
     setRail(false);
+    return;
+  }
+  // "הבא" stays tappable while items are unmarked: a tap moves focus to the line that says what is left.
+  const locked = event.target.closest('button[aria-disabled="true"]');
+  if (locked) {
+    event.preventDefault();
+    app.querySelector('#setup-remaining')?.focus();
     return;
   }
   const trigger = event.target.closest('button[data-action]');
   if (trigger) actions[trigger.dataset.action]?.(trigger);
 });
 
+// A tap on the backdrop closes a dialog, as X and Escape do. A new evening asks for a deliberate answer.
+dialog.addEventListener('click', event => {
+  if (event.target === dialog && dialogType !== 'reset') closeDialog();
+});
+
 document.addEventListener('submit', event => {
   if (event.target.id === 'setup-form') {
     event.preventDefault();
-    if (state.step === 2 && !state.agreed.every(Boolean)) return;
+    if (state.step === 2 && !state.agreed.every(Boolean)) {
+      app.querySelector('#setup-remaining')?.focus();
+      return;
+    }
     if (state.step === 3) begin();
     else actions.advance();
   }
@@ -970,7 +1114,7 @@ document.addEventListener('submit', event => {
     closeDialog(false);
     show();
     [...app.querySelectorAll(`[data-action="${action}"]`)].find(control => control.getClientRects().length)?.focus({ preventScroll: true });
-    notify('התובנה נשמרה.');
+    notify('התובנה נשמרה ב״התובנות שלנו״.');
   }
 });
 
@@ -987,7 +1131,7 @@ document.addEventListener('input', event => {
   if (field.id === 'spectrum') {
     field.setAttribute('aria-valuetext', spectrumText(cardAt(), Number(field.value)));
     setSelection(Number(field.value));
-    app.querySelector('[data-action="range-confirm"]')?.remove();
+    confirmRange();
   }
 });
 
@@ -995,20 +1139,20 @@ document.addEventListener('change', event => {
   const field = event.target;
   if (field.name === 'address') {
     state.address = field.value;
-    if (dialog.open) {
+    // In the menu the change applies at once; the game behind it is redrawn in the new address.
+    if (field.closest('#game-rail')) {
       show();
-      returnFocus = app.querySelector('.game-rail [data-action="language"]');
-      dialog.querySelector('#dialog-example').textContent = addressExample();
-    } else {
-      app.querySelector('#setup-title').textContent = 'עם מי הערב הזה?';
-      for (const label of app.querySelectorAll('.name-label')) label.textContent = nameFieldLabel(Number(label.dataset.index));
-      app.querySelector('.setup-panel .lede').textContent = t('אפשר להוסיף שמות או כינויים. הם יעזרו לכן לדעת של מי התור.', 'אפשר להוסיף שמות או כינויים. הם יעזרו לכם לדעת של מי התור.', 'אפשר להוסיף שמות או כינויים כדי שיהיה ברור של מי התור.');
+      app.querySelector(`#game-rail input[name="address"][value="${state.address}"]`)?.focus({ preventScroll: true });
+      notify('לשון הפנייה עודכנה.');
     }
   }
   if (field.name === 'pace') state.pace = Number(field.value);
   if (field.matches('[data-agreement]')) {
     state.agreed[Number(field.dataset.agreement)] = field.checked;
-    app.querySelector('#setup-form button[type="submit"]').disabled = !state.agreed.every(Boolean);
+    const submit = app.querySelector('#setup-form button[type="submit"]');
+    if (state.agreed.every(Boolean)) submit.removeAttribute('aria-disabled');
+    else submit.setAttribute('aria-disabled', 'true');
+    app.querySelector('#setup-remaining').textContent = remainingText();
   }
   if (field.matches('[data-depth-choice]')) {
     depthChoices[Number(field.dataset.depthChoice)] = field.checked;

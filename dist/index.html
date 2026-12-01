@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#242124">
+  <meta name="theme-color" content="#FAF2E6">
   <meta name="description" content="בין כוסות · משחק קלפים לשיחה זוגית על מסך אחד.">
   <title>בין כוסות · להכיר עוד קצת</title>
   <link rel="icon" href="assets/game/art/brand-mark.svg?v=2" type="image/svg+xml">
@@ -14,28 +14,37 @@
   <link rel="preload" as="image" href="assets/game/icons/open-worlds.svg">
   <link rel="preload" as="image" href="assets/game/icons/depth.svg">
   <link rel="preload" as="image" href="assets/game/icons/compass.svg">
-  <link rel="stylesheet" href="game.css?v=14">
-  <link rel="stylesheet" href="launch.css?v=6">
+  <link rel="stylesheet" href="game.css?v=15">
+  <link rel="stylesheet" href="launch.css?v=7">
   <script defer src="deck.js"></script>
   <script defer src="starters.js"></script>
-  <script defer src="app.js?v=16"></script>
+  <script defer src="app.js?v=17"></script>
 </head>
 <body data-screen="launch">
   <main id="launch" class="launch" aria-labelledby="launch-title">
     <div class="launch-copy">
-      <p class="launch-brand">בין כוסות</p>
-      <h1 id="launch-title">להכיר עוד קצת</h1>
-      <p class="launch-description">משחק קלפים לשיחה זוגית על מסך אחד. בוחרים קלף, עונים בתור ומחליטים יחד אם להעמיק.</p>
-      <div class="launch-actions">
-        <button class="launch-start" type="button" data-action="open-game" disabled>להתחיל יחד</button>
-        <button class="launch-new" type="button" data-action="reset-ask" aria-haspopup="dialog" hidden>להתחיל ערב חדש</button>
+      <p class="launch-logo"><img src="assets/game/art/brand-mark.svg?v=2" alt="" width="28" height="28"><span class="launch-brand">בין כוסות</span></p>
+      <div class="launch-main">
+        <h1 id="launch-title">להכיר עוד קצת</h1>
+        <p class="launch-description">משחק קלפים לערב של שיחה בשניים, על מסך אחד.</p>
+        <ul class="launch-promises">
+          <li><svg class="ui-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="11" height="14" rx="2"/><path d="M9 3h9a2 2 0 0 1 2 2v12"/></svg>חמש מערכות, מהקל אל העמוק</li>
+          <li><svg class="ui-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>מעמיקים רק כששני הצדדים בוחרים</li>
+          <li><svg class="ui-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>בלי הקלטה, הכול נשאר במכשיר</li>
+        </ul>
+        <div class="launch-actions">
+          <button class="launch-start" type="button" data-action="open-game" disabled>להתחיל יחד</button>
+          <p class="launch-resume" hidden></p>
+          <button class="launch-new" type="button" data-action="reset-ask" aria-haspopup="dialog" hidden>להתחיל ערב חדש</button>
+        </div>
+        <noscript><p class="launch-description">כדי לפתוח את הקלפים צריך להפעיל JavaScript בדפדפן.</p></noscript>
       </div>
-      <noscript><p class="launch-description">כדי לפתוח את הקלפים יש להפעיל JavaScript בדפדפן.</p></noscript>
     </div>
     <div class="lead-art" aria-hidden="true">
-      <div class="art-pair">
-        <img src="assets/texture/two-reds.svg" width="1254" height="1254" alt="" fetchpriority="high">
-        <img class="art-grain" src="assets/texture/two-reds-grain.webp" width="1254" height="1254" alt="">
+      <div class="card-fan">
+        <img class="fan-card fan-1" src="assets/texture/card-back-apricot.svg" width="221" height="310" alt="" fetchpriority="high">
+        <img class="fan-card fan-2" src="assets/texture/card-back-blue.svg" width="221" height="310" alt="">
+        <img class="fan-card fan-3" src="assets/texture/card-back-apricot.svg" width="221" height="310" alt="">
       </div>
     </div>
   </main>
