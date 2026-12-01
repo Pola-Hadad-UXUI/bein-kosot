@@ -345,8 +345,10 @@ function renderGame() {
 
 // The act's remaining cards, face down beside the open one.
 function deckMarkup(chapter) {
-  const left = chapter.cards.filter(card => !state.seen.includes(card.id)).length;
-  if (!left) return '<div class="table-deck" aria-hidden="true"></div>';
+  // Cards still to come before the checkpoint: the open card is already out of the deck and not yet counted.
+  const unseen = chapter.cards.filter(card => !state.seen.includes(card.id)).length;
+  const left = Math.min(unseen, state.pace - state.count - 1);
+  if (left <= 0) return '<div class="table-deck" aria-hidden="true"></div>';
   return `<div class="table-deck">
     <div class="deck-backs" aria-hidden="true"><span class="deck-back"></span><span class="deck-back"></span></div>
     <p class="deck-count">${left === 1 ? 'עוד קלף אחד במערכה' : `עוד ${left} קלפים במערכה`}</p>
@@ -434,10 +436,13 @@ function openCard(chapter, card) {
   </div>`;
 }
 
-function depthChoiceFields(choices, attribute, label) {
+function depthChoiceFields(choices, attribute, label, nameOnly = false) {
+  const text = index => nameOnly
+    ? `<span class="consent-name"><bdi>${escape(nameFor(index))}</bdi><span class="sr-only"> · ${label}</span></span>`
+    : `<span><bdi>${escape(nameFor(index))}</bdi> · ${label}</span>`;
   return choices.map((checked, index) => `<label class="agreement">
     <input type="checkbox" ${attribute}="${index}" ${checked ? 'checked' : ''}>
-    <span><bdi>${escape(nameFor(index))}</bdi> · ${label}</span>
+    ${text(index)}
   </label>`).join('');
 }
 
@@ -451,9 +456,9 @@ function inlineDepthMarkup(chapter) {
   const agreed = inlineDepthChoices.every(Boolean);
   return `<section class="inline-depth" aria-labelledby="inline-depth-title">
     <h2 id="inline-depth-title">להעמיק יחד?</h2>
-    <p>${t('כל אחת מסמנת בנפרד אם מתאים לה להעמיק.', 'כל אחד מסמן בנפרד אם מתאים לו להעמיק.', 'כל צד מסמן בנפרד אם מתאים לו להעמיק.')}</p>
+    <p>שכבת העומק היא מערכה נפרדת, עם שאלות אישיות יותר. עוברים אליה רק אם שני הצדדים מסמנים, ואפשר לחזור לכאן מהמפה.</p>
     <fieldset class="inline-depth-choices"><legend class="sr-only">הסכמה נפרדת להעמקה</legend>
-      ${depthChoiceFields(inlineDepthChoices, 'data-inline-depth-choice', 'מתאים לי להעמיק')}
+      ${depthChoiceFields(inlineDepthChoices, 'data-inline-depth-choice', 'מתאים לי להעמיק', true)}
     </fieldset>
     <div class="inline-depth-footer">
       <p id="inline-depth-status" role="status">${inlineDepthStatus()}</p>
@@ -605,6 +610,7 @@ function renderDialog() {
   } else if (dialogType === 'pause') {
     title = 'רגע של שקט';
     body = `<p>אפשר להניח את המסך, לקחת לגימה או פשוט לשבת רגע יחד. השולחן יחכה בדיוק כאן.</p>
+      <p>אפשר גם לסגור את המסך. הכול נשמר בדפדפן הזה, וממשיכים בדיוק מאותו קלף.</p>
       ${dialogActions(button('לחזור לקלפים', 'dismiss', 'primary'), '')}`;
   } else if (dialogType === 'depth') {
     title = 'מתאים לפתוח שאלות עומק?';
@@ -1013,6 +1019,10 @@ document.addEventListener('change', event => {
     const confirm = app.querySelector('[data-action="inline-depth-full"]');
     confirm.disabled = !inlineDepthChoices.every(Boolean);
     app.querySelector('#inline-depth-status').textContent = inlineDepthStatus();
+    if (!confirm.disabled) {
+      confirm.scrollIntoView({ block: 'nearest' });
+      notify('שני הצדדים מסכימים. אפשר לעבור לשכבת העומק.');
+    }
   }
   persist();
 });
