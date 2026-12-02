@@ -79,6 +79,10 @@
 }
 
 .launch .launch-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
   min-block-size: 56px;
   min-inline-size: 240px;
   padding: 10px var(--space-32);
@@ -90,6 +94,16 @@
 }
 
 .launch .launch-start:active { transform: translateY(1px); }
+
+.launch .launch-start::after {
+  content: "";
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  background: currentColor;
+  -webkit-mask: var(--arrow-forward) center / contain no-repeat;
+  mask: var(--arrow-forward) center / contain no-repeat;
+}
 
 @media (hover: hover) {
   .launch .launch-start:hover { background: #3a3439; }

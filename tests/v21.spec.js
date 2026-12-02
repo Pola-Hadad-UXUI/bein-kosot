@@ -301,4 +301,69 @@ test.describe('D · the critic\'s improvements', () => {
     await page.locator('#setup-form button[type=submit]').tap();
     expect(await page.locator('.chapter-card').evaluate(element => parseFloat(getComputedStyle(element).animationDuration))).toBeLessThan(0.01);
   });
+
+  test.describe('D4 · D7', () => {
+    test.use({ deviceScaleFactor: 2 });
+
+    // Visible elements filled with the accent that lack an ink line or bold text.
+    const lonelyAccent = page => page.evaluate(() => [...document.querySelectorAll('body *')].filter(element => {
+      if (!element.getClientRects().length || element.closest('[hidden], .lead-art')) return false;
+      const style = getComputedStyle(element);
+      if (style.backgroundColor !== 'rgb(225, 234, 179)' || style.visibility === 'hidden') return false;
+      const line = (parseFloat(style.borderTopWidth) >= 1.5 && style.borderTopColor === 'rgb(36, 33, 36)')
+        || /rgb\(36, 33, 36\) 0px 0px 0px 1\.5px inset/.test(style.boxShadow);
+      const bold = [element, ...element.querySelectorAll('*')].some(node => Number(getComputedStyle(node).fontWeight) >= 700);
+      return !(line && bold);
+    }).map(element => element.className || element.tagName));
+
+    test('D4 · every accent state also has an ink line and bold text', async ({ page }) => {
+      await seedCard(page, { current: 'c1_4', seen: ['c1_4'] });
+      await page.locator('.widget-options [data-action="pick"]').first().tap();
+      await tapAction(page, 'hint');
+      await tapAction(page, 'starter', '[data-index="0"]');
+      await page.waitForTimeout(300);
+      expect(await lonelyAccent(page), 'card').toEqual([]);
+      await tapAction(page, 'rail');
+      await page.waitForTimeout(300);
+      expect(await lonelyAccent(page), 'menu').toEqual([]);
+      await seed(page, { screen: 'onboard', step: 3 });
+      expect(await lonelyAccent(page), 'onboarding').toEqual([]);
+      expect(await page.locator('.stepper li[aria-current="step"]').evaluate(element => getComputedStyle(element).fontWeight)).toBe('700');
+      expect(await page.locator('.choice:has(input:checked) strong').evaluate(element => getComputedStyle(element).fontWeight)).toBe('700');
+    });
+
+    test('D7 · every primary has ←, and in a row with other actions it is the leftmost', async ({ page }) => {
+      const arrow = selector => page.locator(selector).evaluate(element => getComputedStyle(element, '::after').webkitMaskImage || getComputedStyle(element, '::after').maskImage);
+      const leftmost = async (row, name) => {
+        const boxes = await page.locator(`${row} > button:visible`).evaluateAll(buttons => buttons.map(button => ({ primary: button.matches('.primary'), x: button.getBoundingClientRect().x })));
+        expect(boxes.length, name).toBeGreaterThan(1);
+        const primary = boxes.find(box => box.primary);
+        expect(primary, name).toBeTruthy();
+        for (const box of boxes) if (!box.primary) expect(primary.x, name).toBeLessThan(box.x);
+      };
+      expect(await arrow('.launch-start')).toContain('svg');
+      await seedCard(page);
+      expect(await arrow('button[data-action="complete"]')).toContain('svg');
+      await tapAction(page, 'rail');
+      await tapAction(page, 'finish-ask');
+      await leftmost('#app-dialog .dialog-actions', 'finish sheet');
+      expect(await arrow('#app-dialog .primary')).toContain('svg');
+      await page.keyboard.press('Escape');
+      await tapAction(page, 'rail');
+      await tapAction(page, 'jump-ask', '[data-index="2"]');
+      await leftmost('#app-dialog .dialog-actions', 'jump');
+      await page.keyboard.press('Escape');
+      await seed(page, { phase: 'checkpoint', seen: ['c1_1'], count: 3 });
+      await leftmost('.chapter-intro .actions', 'checkpoint');
+      await seed(page, { act: 3, phase: 'intro', depth: 'full' });
+      await leftmost('.chapter-info .actions', 'depth gate');
+      await seed(page, { screen: 'summary' });
+      await leftmost('.summary-panel > .actions', 'summary');
+      // A single primary keeps its text column's start edge.
+      await seed(page, {});
+      const info = await page.locator('.chapter-info').boundingBox();
+      const primary = await page.locator('.chapter-info .primary').boundingBox();
+      expect(Math.abs(primary.x + primary.width - (info.x + info.width))).toBeLessThanOrEqual(1);
+    });
+  });
 });

@@ -32,6 +32,8 @@
   /* The table under the cards: a warmer paper, darker toward the edges. */
   --color-table: #f3e6d3;
   --table-vignette: radial-gradient(ellipse 75% 70% at 50% 45%, rgb(36 33 36 / 0) 0%, rgb(36 33 36 / .07) 100%);
+  /* Forward in RTL points left: ←. */
+  --arrow-forward: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E");
   --shadow-panel: 0 1px 3px rgb(36 33 36 / .08), 0 18px 40px -16px rgb(36 33 36 / .28);
   --color-rule: rgb(36 33 36 / .12);
   /* Field and control edges need 3:1 against the ground (WCAG 1.4.11). */
@@ -238,6 +240,18 @@ a { color: inherit; }
   font: var(--type-button);
 }
 .primary:active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(1px); }
+.primary::after {
+  content: "";
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  background: currentColor;
+  -webkit-mask: var(--arrow-forward) center / contain no-repeat;
+  mask: var(--arrow-forward) center / contain no-repeat;
+}
+.actions > .primary:not(:only-child), .dialog-actions > .primary:not(:only-child) { order: 9; }
+:is(.actions, .dialog-actions) > .primary:not(:only-child) { margin-inline-start: auto; }
+.actions > .action-note { order: 10; }
 @media (hover: hover) { .primary:hover:not(:disabled):not([aria-disabled="true"]) { background: #3a3439; } }
 .primary:is(:disabled, [aria-disabled="true"]) { opacity: 1; background: var(--color-rule); color: var(--color-ink-muted); cursor: default; }
 .secondary {
@@ -336,6 +350,7 @@ fieldset { padding: 0; border: 0; min-inline-size: 0; }
 }
 :is(.choice, .agreement) + :is(.choice, .agreement) { border-block-start: 1px solid var(--color-rule); }
 .choice strong, .agreement strong { display: block; font: var(--type-body); font-weight: 500; }
+:is(.choice, .agreement):has(input:checked) strong { font-weight: 700; }
 .choice small, .agreement small { display: block; color: var(--color-ink-muted); font: var(--type-small); }
 :where(.choice, .agreement) input:is([type="checkbox"], [type="radio"]) {
   -webkit-appearance: none;
@@ -414,7 +429,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   color: var(--color-ink-muted);
   font: var(--type-small);
 }
-.stepper li[aria-current="step"] { color: var(--color-ink); font-weight: 500; border-color: var(--color-ink); }
+.stepper li[aria-current="step"] { color: var(--color-ink); font-weight: 700; border-color: var(--color-ink); }
 .stepper li.is-done { border-color: var(--color-ink-muted); }
 .step-number { font-variant-numeric: tabular-nums; }
 .setup-panel { display: grid; gap: var(--space-24); margin-block-start: var(--space-32); }
@@ -440,7 +455,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 }
 .onboard-back { grid-column: 1; min-block-size: 56px; min-inline-size: 120px; }
 .remaining { grid-column: 2; justify-self: end; color: var(--color-ink-muted); font: var(--type-small); text-align: end; }
-.onboard-next { grid-column: 3; }
+.onboard-next { grid-column: 3; min-inline-size: 240px; }
 
 /* ── The game: a table with a floating aids panel at the start (right), the stage at the end (left). ── */
 .game-layout {
@@ -552,7 +567,14 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   font: var(--type-body);
   text-align: start;
 }
-.hint-choice[aria-pressed="true"] { font-weight: 700; }
+.hint-choice[aria-pressed="true"] {
+  margin-inline: calc(-1 * var(--space-8));
+  padding-inline: var(--space-8);
+  border-radius: 8px;
+  background: var(--color-accent);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px var(--color-ink);
+}
 @media (hover: hover) { .hint-choice:hover { color: var(--color-focus); } }
 .reflection {
   display: grid;
@@ -930,7 +952,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   text-align: start;
   font: var(--type-body);
 }
-.chapter-item[aria-current] { background: var(--color-accent); }
+.chapter-item[aria-current] { background: var(--color-accent); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
 .chapter-item[aria-current] .chapter-meta strong { font-weight: 700; }
 .chapter-item[data-status="done"] .chapter-meta strong { color: var(--color-ink-muted); }
 @media (hover: hover) { button.chapter-item:hover { background: var(--color-wash); } }
