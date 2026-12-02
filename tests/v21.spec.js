@@ -212,3 +212,69 @@ test.describe('C · medium findings', () => {
     expect(box.height).toBeGreaterThanOrEqual(44);
   });
 });
+
+test.describe('D · the critic\'s improvements', () => {
+  for (const size of [{ width: 768, height: 1024 }, { width: 1024, height: 1366 }]) {
+    test(`D1 · portrait ${size.width}×${size.height}: the stage on top, the aids as a two-column bottom sheet, the night on top at launch`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'ipad-landscape', 'each size sets its own viewport');
+      await page.setViewportSize(size);
+      await page.goto('/');
+      const art = await page.locator('.lead-art').boundingBox();
+      const copy = await page.locator('.launch-main').boundingBox();
+      expect(art.y).toBe(0);
+      expect(art.y + art.height).toBeLessThanOrEqual(copy.y);
+      expect(Math.round(art.width)).toBe(size.width);
+      expect((await page.locator('.launch-logo').boundingBox()).y).toBeLessThan(80);
+      await seedCard(page);
+      const stage = await page.locator('.stage').boundingBox();
+      const sheet = await page.locator('.table-aids').boundingBox();
+      expect(sheet.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+      expect(Math.round(sheet.y + sheet.height)).toBe(size.height);
+      expect(sheet.width).toBeGreaterThan(size.width - 40);
+      const turn = await page.locator('.table-aids .turn-block').boundingBox();
+      const consent = await page.locator('.table-aids .inline-depth').boundingBox();
+      expect(Math.abs(turn.y - consent.y)).toBeLessThan(40);
+      expect(turn.x).toBeGreaterThan(consent.x + consent.width);
+      await expect(page.locator('button[data-action="complete"]')).toBeInViewport({ ratio: 1 });
+      // A tall card scrolls in the stage, and its action stays on screen above the sheet.
+      await seedCard(page, { current: 'c1_4', seen: ['c1_4'] });
+      await page.locator('.widget-options [data-action="pick"]').first().tap();
+      const primary = await page.locator('button[data-action="complete"]').boundingBox();
+      const sheetNow = await page.locator('.table-aids').boundingBox();
+      expect(primary.y + primary.height).toBeLessThanOrEqual(sheetNow.y + 1);
+    });
+  }
+
+  test('D2 · the card and its action are one unit: "לקלף הבא" 16px under the card, the invitation a pill beside it that never moves it', async ({ page }) => {
+    // A talking card, so only the pill changes on the screen when the invitation arrives.
+    await page.clock.install();
+    await seedCard(page);
+    const card = await page.locator('.open-card').boundingBox();
+    const before = await page.locator('button[data-action="complete"]').boundingBox();
+    const { width, height } = page.viewportSize();
+    if (width > height) expect(Math.round(before.y - (card.y + card.height))).toBe(16);
+    await page.clock.fastForward(21000);
+    const pill = page.locator('.stage-actions .turn-hint');
+    await expect(pill).toBeVisible();
+    expect(await pill.evaluate(element => getComputedStyle(element).borderRadius)).toBe('999px');
+    const after = await page.locator('button[data-action="complete"]').boundingBox();
+    expect(after).toEqual(before);
+    const pillBox = await pill.boundingBox();
+    expect(Math.abs((pillBox.y + pillBox.height / 2) - (after.y + after.height / 2))).toBeLessThan(6);
+    // The pill reads after the button, on its end side.
+    expect(pillBox.x + pillBox.width).toBeLessThanOrEqual(after.x);
+  });
+
+  test('D10 · the table is #F3E6D3 with a vignette, and the aids panel floats', async ({ page }) => {
+    await seedCard(page);
+    const table = await page.locator('.game-layout').evaluate(element => [getComputedStyle(element).backgroundColor, getComputedStyle(element).backgroundImage]);
+    expect(table[0]).toBe('rgb(243, 230, 211)');
+    expect(table[1]).toContain('radial-gradient');
+    const panel = await page.locator('.table-aids').evaluate(element => {
+      const style = getComputedStyle(element);
+      return { radius: style.borderTopLeftRadius, shadow: style.boxShadow };
+    });
+    expect(panel.radius).toBe('20px');
+    expect(panel.shadow.split('rgba').length).toBeGreaterThanOrEqual(3);
+  });
+});

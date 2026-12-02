@@ -230,20 +230,29 @@ test.describe('gate and draw', () => {
 });
 
 test.describe('the open card', () => {
-  test('the aids panel is at the right of the card stage, 300 wide, and scrolls inside itself', async ({ page }) => {
+  test('the aids panel is at the right of the card stage in landscape, below it in portrait, and scrolls inside itself', async ({ page }) => {
     await seedCard(page);
     const aids = await page.locator('.table-aids').boundingBox();
     const stage = await page.locator('.stage').boundingBox();
-    expect(aids.x).toBeGreaterThanOrEqual(stage.x + stage.width - 1);
-    expect(Math.round(aids.width)).toBe(300);
-    expect(Math.round(aids.x + aids.width)).toBe(page.viewportSize().width);
+    const { width, height } = page.viewportSize();
+    if (width > height) {
+      expect(aids.x).toBeGreaterThanOrEqual(stage.x + stage.width - 1);
+      expect(Math.round(aids.width)).toBe(300);
+      // V2.1 (D10): the panel floats 16px in from the edge.
+      expect(Math.round(aids.x + aids.width)).toBe(width - 16);
+    } else {
+      // V2.1 (D1): a bottom sheet under the stage.
+      expect(aids.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
+      expect(Math.round(aids.y + aids.height)).toBe(height);
+    }
     expect(await page.locator('.table-aids').evaluate(element => getComputedStyle(element).overflowY)).toBe('auto');
     const card = await page.locator('.open-card').boundingBox();
     expect(card.width).toBeLessThanOrEqual(520);
-    // The turn toggle at the top, consent at the bottom.
+    // The turn toggle first: at the top in the side panel, in the right column of the bottom sheet; consent after it.
     const toggle = await page.locator('.turn-toggle').boundingBox();
     const consent = await page.locator('.inline-depth').boundingBox();
-    expect(toggle.y).toBeLessThan(consent.y);
+    if (width > height) expect(toggle.y).toBeLessThan(consent.y);
+    else expect(toggle.x).toBeGreaterThan(consent.x + consent.width);
   });
 
   test('one primary under the card; the card foot holds the quiet actions', async ({ page }) => {

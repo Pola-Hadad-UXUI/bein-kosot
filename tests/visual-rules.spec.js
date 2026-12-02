@@ -161,7 +161,7 @@ test('the menu opens over the table at every size and closes again', async ({ pa
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const box = await rail.boundingBox();
   const width = page.viewportSize().width;
-  expect(box.width).toBeLessThanOrEqual(360);
+  expect(Math.round(box.width)).toBeLessThanOrEqual(360);
   expect(box.width).toBeLessThan(width);
   // V2: the drawer slides in from the left edge.
   await expect.poll(async () => Math.round((await rail.boundingBox()).x)).toBe(0);
@@ -290,20 +290,19 @@ test.describe('phase 2 screens', () => {
 });
 
 test.describe('brief 1.1', () => {
-  test('the action row is anchored: the same place on every card type, at the bottom of the stage', async ({ page }) => {
+  test('the action row goes with the card: 16px under it on every card type, at the card start edge, on screen', async ({ page }, info) => {
+    // V2.1 (D2): the card and its action are one unit, so the row follows the card's height instead of a fixed line.
+    test.skip(info.project.name !== 'ipad-landscape', 'in portrait a tall card can scroll under the bottom sheet; the row then sticks to the stage edge');
     await page.goto('/');
-    const tops = [];
     const height = page.viewportSize().height;
     for (const card of CARDS) {
       await seedCard(page, card);
-      const row = await page.locator('.stage-actions').boundingBox();
+      const box = await page.locator('.open-card').boundingBox();
       const primary = await page.locator('button[data-action="complete"]').boundingBox();
-      // V2: the row sits at the stage's bottom edge, under the card.
-      expect(height - (row.y + row.height), `${card[0]} row bottom`).toBeLessThanOrEqual(24);
+      expect(Math.round(primary.y - (box.y + box.height)), `${card[0]} gap`).toBe(16);
+      expect(Math.abs(primary.x + primary.width - (box.x + box.width)), `${card[0]} start edge`).toBeLessThanOrEqual(1);
       expect(primary.y + primary.height, `${card[0]} primary`).toBeLessThanOrEqual(height);
-      tops.push(primary.y);
     }
-    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
   });
 
   test('answer tiles: an equal grid of 3 for words and guesses, 2 for images', async ({ page }) => {

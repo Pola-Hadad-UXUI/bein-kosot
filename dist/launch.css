@@ -142,6 +142,25 @@
 .launch .fan-2 { transform: rotate(-2deg) translateY(-4%); z-index: 1; }
 .launch .fan-3 { transform: rotate(-18deg) translateX(18%); }
 
+/* Portrait: the night with the fan on top, the copy under it, and the logo over the night at the top right. */
+@media (orientation: portrait) {
+  .launch {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(260px, 42%) minmax(0, 1fr);
+  }
+  .launch .lead-art { grid-row: 1; }
+  .launch .launch-copy { grid-row: 2; }
+  .launch .launch-logo {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: max(var(--space-24), env(safe-area-inset-top));
+    inset-inline-start: max(var(--space-32), env(safe-area-inset-right));
+    color: var(--color-on-night);
+  }
+  .launch .launch-main { margin-block: 0 auto; }
+}
+
 /* Narrow windows: the fan on top, the copy under it; the launch scrolls inside itself. */
 @media (max-width: 760px) {
   .launch {

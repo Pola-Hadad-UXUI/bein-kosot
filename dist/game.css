@@ -29,6 +29,10 @@
   --color-ink-muted: #6e6266;
   /* Secondary text that must reach AA on the panel and on tracks over it. */
   --color-ink-soft: #4a4347;
+  /* The table under the cards: a warmer paper, darker toward the edges. */
+  --color-table: #f3e6d3;
+  --table-vignette: radial-gradient(ellipse 75% 70% at 50% 45%, rgb(36 33 36 / 0) 0%, rgb(36 33 36 / .07) 100%);
+  --shadow-panel: 0 1px 3px rgb(36 33 36 / .08), 0 18px 40px -16px rgb(36 33 36 / .28);
   --color-rule: rgb(36 33 36 / .12);
   /* Field and control edges need 3:1 against the ground (WCAG 1.4.11). */
   --color-rule-input: rgb(36 33 36 / .55);
@@ -438,9 +442,14 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 .remaining { grid-column: 2; justify-self: end; color: var(--color-ink-muted); font: var(--type-small); text-align: end; }
 .onboard-next { grid-column: 3; }
 
-/* ── The game: aids panel at the start (right), the stage at the end (left). ── */
-.game-layout { block-size: 100%; display: grid; grid-template-columns: minmax(0, 1fr); }
-.game-layout[data-phase="card"] { grid-template-columns: var(--aids-width) minmax(0, 1fr); }
+/* ── The game: a table with a floating aids panel at the start (right), the stage at the end (left). ── */
+.game-layout {
+  block-size: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--table-vignette), var(--color-table);
+}
+.game-layout[data-phase="card"] { grid-template-columns: calc(var(--aids-width) + var(--space-16)) minmax(0, 1fr); }
 .stage {
   min-inline-size: 0;
   min-block-size: 0;
@@ -450,12 +459,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   align-content: safe center;
   padding: var(--space-24) var(--gutter);
 }
-.game-layout[data-phase="card"] .stage {
-  overflow: hidden;
-  grid-template-rows: minmax(0, 1fr) auto;
-  align-content: stretch;
-  padding-block: var(--space-24) var(--space-16);
-}
+.game-layout[data-phase="card"] .stage { padding-block: var(--space-16); perspective: 1400px; }
 
 /* The aids panel: the turn, a thread to start, the listener, and consent at the bottom. */
 .table-aids {
@@ -466,9 +470,12 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   display: flex;
   flex-direction: column;
   gap: var(--space-24);
+  margin-block: var(--space-16);
+  margin-inline-start: var(--space-16);
   padding: var(--space-24);
-  border-inline-end: 1px solid var(--color-rule);
+  border-radius: var(--radius-sheet);
   background: var(--color-panel);
+  box-shadow: var(--shadow-panel);
 }
 .aids-label, .aids-title { color: var(--color-ink-muted); font: var(--type-label); }
 .turn-block { display: grid; gap: var(--space-8); }
@@ -618,16 +625,8 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 /* "לשכבת העומק" appears only once both sides agreed. */
 .inline-depth-footer button:disabled { display: none; }
 
-/* The stage: the card at most 520 wide, one primary under it in a fixed place. */
-.card-scroll {
-  min-block-size: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: grid;
-  align-content: safe center;
-  padding-block: var(--space-4) var(--space-16);
-  perspective: 1400px;
-}
+/* The stage: the card at most 520 wide and its one action 16px under it, as one unit. */
+.card-unit { display: grid; gap: var(--space-16); inline-size: min(520px, 100%); margin-inline: auto; }
 .open-card {
   display: flex;
   flex-direction: column;
@@ -645,6 +644,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 .card-content { display: grid; gap: var(--space-12); padding: var(--space-24) var(--space-32) 0; }
 .card-top { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8); color: var(--color-ink-muted); font: var(--type-label); }
 .card-top .system-icon { inline-size: 24px; block-size: 24px; }
+.card-top .deck-count { margin-inline-start: auto; color: var(--color-ink-muted); font: var(--type-small); }
 .card-top span + span::before { content: "·"; margin-inline-end: var(--space-8); }
 .card-title { font: var(--type-question); text-wrap: pretty; overflow-wrap: anywhere; }
 .card-instruction { color: var(--color-ink-muted); font: var(--type-body); }
@@ -666,20 +666,29 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   to { opacity: 1; transform: none; }
 }
 
+/* The primary keeps the card's start edge; the invitation is a pill beside it, so the button never moves. */
 .stage-actions {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "hint hint" "primary count";
+  /* 16px under the card; on a card taller than the stage, the row stays on screen at the stage's bottom edge. */
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  display: flex;
   align-items: center;
-  gap: var(--space-8) var(--space-16);
-  inline-size: min(520px, 100%);
-  margin-inline: auto;
-  padding-block-start: var(--space-4);
+  gap: var(--space-12);
 }
-.turn-hint { grid-area: hint; min-block-size: 20px; color: var(--color-ink); font: var(--type-label); }
-.turn-hint[data-empty] { visibility: hidden; }
-.stage-actions .primary { grid-area: primary; }
-.deck-count { grid-area: count; justify-self: end; color: var(--color-ink-muted); font: var(--type-small); text-align: end; }
+.stage-actions .primary { flex: none; }
+.turn-hint {
+  min-inline-size: 0;
+  padding: 6px var(--space-12);
+  border: 1px solid var(--color-rule);
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: var(--type-label);
+  box-shadow: 0 6px 14px -8px rgb(36 33 36 / .35);
+  transition: opacity .2s ease, transform .2s ease, visibility 0s;
+}
+.turn-hint[data-empty] { visibility: hidden; opacity: 0; transform: translateX(-6px); transition: opacity .2s ease, transform .2s ease, visibility 0s .2s; }
 
 /* Answer area, inside the card. */
 .widget { display: grid; gap: var(--space-8); margin-block-start: var(--space-4); }
@@ -989,7 +998,6 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 @media (max-height: 820px) {
   :root { --type-question: 700 24px/32px var(--font-family); --type-display: 700 34px/42px var(--font-family); }
   .card-content { gap: var(--space-8); padding-block-start: var(--space-16); }
-  .game-layout[data-phase="card"] .stage { padding-block-start: var(--space-16); }
   .table-aids { gap: var(--space-16); padding: var(--space-16) var(--space-24); }
   .draw-grid { margin-block: var(--space-16) var(--space-4); }
   .onboard-body { padding-block: var(--space-24); }
@@ -1003,15 +1011,38 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   .game-layout[data-phase="card"] .stage { padding-inline: var(--space-16); }
 }
 
+/* ── Portrait iPads (768×1024, 1024×1366): the stage on top, the aids as a bottom sheet in two columns. ── */
+@media (orientation: portrait) and (min-width: 600px) {
+  .game-layout[data-phase="card"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .game-layout[data-phase="card"] .stage { grid-row: 1; }
+  .game-layout[data-phase="card"] .table-aids {
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "turn consent" "hint consent";
+    align-content: start;
+    gap: var(--space-16) var(--space-32);
+    max-block-size: 42dvh;
+    margin: 0 var(--space-16);
+    padding: var(--space-24) var(--space-24) max(var(--space-24), env(safe-area-inset-bottom));
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    box-shadow: 0 -1px 3px rgb(36 33 36 / .06), 0 -16px 36px -18px rgb(36 33 36 / .3);
+  }
+  .table-aids:not(:has(.inline-depth)) { grid-template-areas: "turn hint"; }
+  .table-aids .turn-block { grid-area: turn; }
+  .table-aids .hint-panel { grid-area: hint; }
+  .table-aids .inline-depth { grid-area: consent; align-self: start; margin-block-start: 0; }
+}
+
 /* Narrow windows: one column that scrolls inside the app area. */
 @media (max-width: 720px) {
   .header-button span { display: none; }
   .chapter-card { grid-template-columns: minmax(0, 1fr); }
   .chapter-art { max-block-size: 220px; aspect-ratio: auto; block-size: 220px; order: -1; }
-  .game-layout[data-phase="card"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; overflow-y: auto; }
-  .game-layout[data-phase="card"] .stage { overflow: visible; order: -1; }
-  .table-aids { overflow: visible; border: 0; }
-  .card-scroll { overflow: visible; }
+  .game-layout[data-phase="card"] { overflow-y: auto; }
+  .game-layout[data-phase="card"] .stage { overflow: visible; }
+  .table-aids { overflow: visible; max-block-size: none; }
 }
 
 @media (max-width: 640px) {

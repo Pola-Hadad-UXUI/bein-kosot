@@ -438,7 +438,7 @@ function deckMarkup(chapter) {
   const unseen = chapter.cards.filter(card => !state.seen.includes(card.id)).length;
   const left = Math.min(unseen, state.pace - state.count - 1);
   if (left <= 0) return '';
-  return `<p class="deck-count">${left === 1 ? 'עוד קלף אחד במערכה' : `עוד ${left} קלפים במערכה`}</p>`;
+  return `<small class="deck-count">${left === 1 ? 'עוד קלף אחד במערכה' : `עוד ${left} קלפים במערכה`}</small>`;
 }
 
 function stageMarkup(chapter, card) {
@@ -565,10 +565,10 @@ function openCard(chapter, card) {
   const motion = revealMotion ? ' is-revealed' : '';
   revealMotion = false;
   const invite = turnInvite();
-  return `<div class="card-scroll"><article class="open-card${motion}" data-kind="${escape(card.kind)}">
+  return `<div class="card-unit"><article class="open-card${motion}" data-kind="${escape(card.kind)}">
     <div class="card-head" aria-hidden="true"><img class="card-head-symbol" src="assets/game/icons/${chapterSymbols[state.act]}.svg" alt="" width="160" height="160"></div>
     <div class="card-content">
-    <p class="card-top">${systemIcon(state.act)}<span>${labels[card.kind] || 'קלף שיחה'}</span><span>${cardText(card.cue)}</span></p>
+    <p class="card-top">${systemIcon(state.act)}<span>${labels[card.kind] || 'קלף שיחה'}</span><span>${cardText(card.cue)}</span>${deckMarkup(chapter)}</p>
     <h1 class="card-title" tabindex="-1" data-focus>${cardText(wording.q)}</h1>
     ${wording.sub ? `<p class="card-instruction">${cardText(wording.sub)}</p>` : ''}
     <div class="card-quick-actions">
@@ -580,11 +580,10 @@ function openCard(chapter, card) {
       ${button(`${icon('skip')}<span>לדלג בלי להסביר</span>`, 'skip', 'quiet card-skip')}
       ${card.softAlt && !state.soften ? button(`${icon('soften')}<span>לזווית רכה</span>`, 'soften', 'quiet card-soften') : ''}
     </div>
-  </article></div><div class="stage-actions">
-    <p class="turn-hint"${invite ? '' : ' data-empty="true"'}>${invite}</p>
+  </article><div class="stage-actions">
     ${button('לקלף הבא', 'complete', 'primary')}
-    ${deckMarkup(chapter)}
-  </div>`;
+    <p class="turn-hint" role="status"${invite ? '' : ' data-empty="true"'}>${invite}</p>
+  </div></div>`;
 }
 
 function depthChoiceFields(choices, attribute, label, nameOnly = false) {
@@ -1078,7 +1077,11 @@ const actions = {
   dismiss() { closeDialog(); },
   draw,
   reveal(trigger) { reveal(trigger.dataset.id); },
-  'next-act': nextAct,
+  // A second tap of "לקלף הבא" can land on "למערכה הבאה" in the spread that replaces the card; the reveal guard covers it too.
+  'next-act'() {
+    if (state.phase === 'draw' && performance.now() < revealReadyAt) return;
+    nextAct();
+  },
   // One press closes the card. The guard keeps the second tap of the reveal from landing here.
   complete() {
     if (state.phase !== 'card' || performance.now() < completeReadyAt) return;
