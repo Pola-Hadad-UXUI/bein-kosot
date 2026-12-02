@@ -108,3 +108,78 @@ test.describe('A · QA must-fixes', () => {
     await expect(page.locator('#game-rail #address-example')).toHaveCount(0);
   });
 });
+
+test.describe('B · bugs', () => {
+  const invite = page => page.locator('.stage-actions .turn-hint');
+
+  test('B1 · the turn invitation waits for a first answer, and leaves when the turn passes', async ({ page }) => {
+    await seedCard(page, { current: 'c1_s1', seen: ['c1_s1'] });
+    await expect(invite(page)).toBeHidden();
+    await expect(invite(page)).toHaveText('');
+    // A choice on the screen is a first answer.
+    await page.locator('#spectrum').fill('80');
+    await expect(invite(page)).toHaveText('גם רוני רוצה לענות? נגעו בשם שלה.');
+    await tapAction(page, 'turn');
+    await expect(invite(page)).toBeHidden();
+  });
+
+  test('B1 · on a talking card, a while of talking counts as the first answer', async ({ page }) => {
+    await page.clock.install();
+    await seedCard(page);
+    await expect(invite(page)).toBeHidden();
+    await page.clock.fastForward(10000);
+    await expect(invite(page)).toBeHidden();
+    await page.clock.fastForward(11000);
+    await expect(invite(page)).toHaveText('גם רוני רוצה לענות? נגעו בשם שלה.');
+  });
+
+  test('B2 · the depth dialog shows with its backdrop, never a dimmed table alone', async ({ page }) => {
+    await seed(page, { act: 3, phase: 'intro' });
+    await tapAction(page, 'depth-ask');
+    const dialog = page.locator('#app-dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('h2')).toHaveText('מתאים לפתוח שאלות עומק?');
+    // Dialog and backdrop share one short fade; once it ends the dialog is fully there.
+    const fades = await dialog.evaluate(element => [getComputedStyle(element).animationDuration, getComputedStyle(element, '::backdrop').animationDuration]);
+    expect(fades[0]).toBe(fades[1]);
+    await expect.poll(() => dialog.evaluate(element => getComputedStyle(element).opacity)).toBe('1');
+    const box = await dialog.boundingBox();
+    expect(box.width).toBeGreaterThan(200);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+  });
+
+  test('B3 · Escape on the summary goes back to the game', async ({ page }) => {
+    await seedCard(page, { screen: 'summary' });
+    await expect(page.locator('.summary-panel')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.open-card')).toBeVisible();
+    expect((await saved(page)).screen).toBe('game');
+  });
+
+  test('B4 · a damaged save does not block the summary', async ({ page }) => {
+    await seed(page, {
+      screen: 'summary', act: 17, notes: 'not a list', completed: null, seen: 'c1_1', turn: 'x',
+      picks: [null, 7, { key: 5, label: 'x' }, { key: 'c1_s1:choice', label: 3 }, { key: 'c1_4:choice', theme: 'curiosity', label: 'סקרנות' }],
+    });
+    await expect(page.locator('.summary-panel h1')).toHaveText('הערב שלנו');
+    await expect(page.locator('.summary-choices li')).toHaveText(['מה חסר לי · סקרנות']);
+    await tapAction(page, 'copy');
+    await expect(page.locator('#announcement')).toContainText('הסיכום');
+    await tapAction(page, 'resume-game');
+    await expect(page.locator('.chapter-card, .open-card, .draw-area, .chapter-intro').first()).toBeVisible();
+    const state = await saved(page);
+    expect(state.act).toBe(0);
+    expect(state.notes).toEqual([]);
+  });
+
+  test('B5 · the card head is 96 high and its symbol is whole', async ({ page }) => {
+    await seedCard(page);
+    const head = await page.locator('.card-head').boundingBox();
+    const symbol = await page.locator('.card-head-symbol').boundingBox();
+    expect(Math.round(head.height)).toBe(96);
+    expect(symbol.y).toBeGreaterThanOrEqual(head.y);
+    expect(symbol.y + symbol.height).toBeLessThanOrEqual(head.y + head.height);
+    expect(symbol.x).toBeGreaterThanOrEqual(head.x);
+    expect(symbol.x + symbol.width).toBeLessThanOrEqual(head.x + head.width);
+  });
+});

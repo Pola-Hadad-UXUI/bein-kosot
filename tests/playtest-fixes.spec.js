@@ -28,6 +28,10 @@ test.describe('F1 · both partners answer each card', () => {
     const card = await openCard(page);
     await expect(speaker(page)).toHaveText('דנה');
     await expect(complete(page)).toHaveText('לקלף הבא');
+    // V2.1: the invitation waits for a first answer, here a sentence starter chosen on the screen.
+    await expect(invite(page)).toBeHidden();
+    await tapAction(page, 'hint');
+    await tapAction(page, 'starter', '[data-index="0"]');
     await expect(invite(page)).toHaveText('גם רוני רוצה לענות? נגעו בשם שלה.');
     await tapAction(page, 'turn');
     const state = await saved(page);
@@ -55,6 +59,9 @@ test.describe('F1 · both partners answer each card', () => {
     // Dana opened the first card, so Roni opens the second.
     await page.locator('button[data-action="reveal"]:visible').first().tap();
     await expect(speaker(page)).toHaveText('רוני');
+    await expect(invite(page)).toBeHidden();
+    await tapAction(page, 'hint');
+    await tapAction(page, 'starter', '[data-index="0"]');
     await expect(invite(page)).toHaveText('גם דנה רוצה לענות? נגעו בשם שלה.');
     await finishCard(page);
     await page.locator('button[data-action="reveal"]:visible').first().tap();

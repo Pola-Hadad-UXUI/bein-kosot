@@ -31,11 +31,37 @@ function initialState() {
   };
 }
 
+// Keeps the save shape and every valid value; replaces only what a damaged or hand-edited save got wrong.
+function repair(saved) {
+  const fresh = initialState();
+  for (const field of ['names', 'agreed', 'seen', 'completed', 'offered', 'notes', 'picks']) {
+    if (!Array.isArray(saved[field])) saved[field] = fresh[field];
+  }
+  saved.names = [0, 1].map(index => typeof saved.names[index] === 'string' ? saved.names[index] : '');
+  saved.agreed = [0, 1, 2].map(index => saved.agreed[index] === true);
+  for (const field of ['seen', 'completed', 'offered']) saved[field] = saved[field].filter(item => typeof item === 'string');
+  saved.notes = saved.notes.filter(note => typeof note === 'string');
+  saved.picks = saved.picks.filter(pick => pick && typeof pick === 'object' && typeof pick.key === 'string');
+  if (!['onboard', 'game', 'summary'].includes(saved.screen)) saved.screen = fresh.screen;
+  if (!Object.hasOwn(addressModes, saved.address)) saved.address = fresh.address;
+  if (!Number.isInteger(saved.act) || saved.act < 0 || saved.act >= chapters.length) saved.act = 0;
+  if (![1, 2, 3].includes(saved.step)) saved.step = saved.step === 0 ? 0 : 1;
+  if (!Number.isFinite(saved.pace) || saved.pace < 1) saved.pace = fresh.pace;
+  if (!Number.isInteger(saved.count) || saved.count < 0) saved.count = 0;
+  if (saved.turn !== 0 && saved.turn !== 1) saved.turn = 0;
+  if (![0, 1].includes(saved.spoke)) saved.spoke = 0;
+  if (![0, 1, null].includes(saved.opener)) saved.opener = null;
+  if (!saved.actProgress || typeof saved.actProgress !== 'object' || Array.isArray(saved.actProgress)) saved.actProgress = {};
+  if (typeof saved.current !== 'string') saved.current = null;
+  if (saved.screen === 'game' && saved.phase === 'card' && !chapters[saved.act].cards.some(card => card.id === saved.current)) saved.phase = 'intro';
+  return saved;
+}
+
 function restore() {
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey));
     if (stored?.version === 1) {
-      const saved = { ...initialState(), ...stored.state };
+      const saved = repair({ ...initialState(), ...stored.state });
       if (saved.screen === 'onboard' && saved.step === 0) saved.step = 1;
       return saved;
     }
@@ -505,8 +531,32 @@ function checkpoint(chapter) {
 function turnInvite() {
   const other = 1 - openerOf();
   if (state.spoke || state.turn === other) return '';
+  const answered = state.selection !== null || state.hint !== null || performance.now() >= inviteReadyAt;
+  if (!answered) {
+    scheduleInvite();
+    return '';
+  }
   const whose = { f: ' שלה', m: ' שלו', x: ' במתג' }[state.address];
   return `גם <bdi>${escape(nameFor(other))}</bdi> רוצה לענות? נגעו בשם${whose}.`;
+}
+
+// A spoken answer leaves no trace on the screen, so a while after the reveal counts as the first answer too.
+const INVITE_DELAY = 20000;
+let inviteReadyAt = performance.now() + INVITE_DELAY;
+let inviteTimer;
+function scheduleInvite() {
+  clearTimeout(inviteTimer);
+  inviteTimer = setTimeout(refreshInvite, Math.max(0, inviteReadyAt - performance.now()) + 20);
+}
+
+// Updates only the invitation line, so a timer or a choice never redraws the card.
+function refreshInvite() {
+  const line = app.querySelector('.stage-actions .turn-hint');
+  if (!line || state.phase !== 'card') return;
+  const invite = turnInvite();
+  line.innerHTML = invite;
+  if (invite) line.removeAttribute('data-empty');
+  else line.setAttribute('data-empty', 'true');
 }
 
 function openCard(chapter, card) {
@@ -654,7 +704,7 @@ function hintMarkup(card, mobile = false) {
 function markedChoices() {
   const cues = new Map(chapters.flatMap(chapter => chapter.cards.map(card => [card.id, card.cue])));
   const seen = new Set();
-  return state.picks.filter(pick => pick.label).map(pick => {
+  return state.picks.filter(pick => typeof pick?.label === 'string' && pick.label && typeof pick.key === 'string').map(pick => {
     const cue = cues.get(pick.key.split(':')[0]);
     const text = `${cue ? `${window.GAME_TEXT(cue, state.address)} · ` : ''}${window.GAME_TEXT(pick.label, state.address)}`;
     if (seen.has(text)) return null;
@@ -691,7 +741,7 @@ function renderSummary() {
 
 function repeatedThemes() {
   const frequencies = new Map();
-  for (const pick of state.picks) frequencies.set(pick.theme, (frequencies.get(pick.theme) || 0) + 1);
+  for (const pick of state.picks) if (typeof pick?.theme === 'string') frequencies.set(pick.theme, (frequencies.get(pick.theme) || 0) + 1);
   return [...frequencies].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([theme]) => theme);
 }
 
@@ -854,6 +904,7 @@ function reveal(id) {
   state.spoke = 0;
   revealMotion = true;
   completeReadyAt = performance.now() + 600;
+  inviteReadyAt = performance.now() + INVITE_DELAY;
   show('top');
 }
 
@@ -926,6 +977,7 @@ function setSelection(value) {
   }
   persist();
   document.querySelector('#widget-feedback').innerHTML = selectionMarkup(card);
+  refreshInvite();
 }
 
 function selectStarter(index) {
@@ -941,6 +993,7 @@ function selectStarter(index) {
   for (const option of container.querySelectorAll('[data-action="starter"]')) {
     option.setAttribute('aria-pressed', String(Number(option.dataset.index) === index));
   }
+  refreshInvite();
   container.querySelector('.hint-reply').innerHTML = `<div class="reflection">
     <p>${cardText(starter.reply)}</p>${starter.followup ? `<p>${cardText(starter.followup)}</p>` : ''}</div>`;
 }
@@ -1187,9 +1240,14 @@ dialog.addEventListener('cancel', event => {
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !railOpen || dialog.open || app.hidden) return;
-  event.preventDefault();
-  setRail(false);
+  if (event.key !== 'Escape' || dialog.open || app.hidden) return;
+  if (railOpen) {
+    event.preventDefault();
+    setRail(false);
+  } else if (state.screen === 'summary') {
+    event.preventDefault();
+    actions['resume-game']();
+  }
 });
 
 skipLink.addEventListener('click', event => {
