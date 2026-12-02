@@ -24,6 +24,16 @@ test.describe('content · the first day\'s need', () => {
     for (const id of ['c3_7', 'c5_8']) expect(deck.map(card => card.id)).toContain(id);
   });
 
+  test('a light evening reaches the path and compass cards', async ({ page }) => {
+    // The draw offers the first two unseen cards in deck order, so three draws reach only the first four.
+    await page.goto('/');
+    const firstFour = await page.evaluate(() => Object.fromEntries(window.GAME_DECK.chapters.map(chapter => [chapter.id, chapter.cards.slice(0, 4).map(card => card.id)])));
+    for (const id of ['c1_2']) expect(firstFour.ch1).toContain(id);
+    for (const id of ['c2_2']) expect(firstFour.ch2).toContain(id);
+    for (const id of ['c3_3', 'c3_7', 'c3_5']) expect(firstFour.ch3).toContain(id);
+    for (const id of ['c5_8', 'c5_5', 'c5_4']) expect(firstFour.ch5).toContain(id);
+  });
+
   test('the space agreement says that not knowing is a whole answer', async ({ page }) => {
     await page.goto('/');
     await tapAction(page, 'open-game');
