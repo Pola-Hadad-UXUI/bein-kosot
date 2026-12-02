@@ -891,7 +891,11 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   --back-vector: url("assets/texture/card-back-apricot.svg");
   --back-texture: url("assets/texture/card-back-apricot-grain.webp");
 }
-.card-back:active .back-design { transform: translateY(-10px) rotate(-1deg); box-shadow: 0 22px 34px -10px rgb(36 33 36 / .45); }
+/* The two backs lie a little askew on the table, +2.5° and −2.5°. */
+.card-back:nth-child(1) .back-design { rotate: 2.5deg; }
+.card-back:nth-child(2) .back-design { rotate: -2.5deg; }
+/* A touch lifts the back off the table. */
+.card-back:active .back-design { transform: translateY(-12px) scale(1.02); box-shadow: 0 24px 36px -10px rgb(36 33 36 / .45); }
 .back-cue { max-inline-size: 220px; font: var(--type-title); text-wrap: balance; overflow-wrap: anywhere; }
 .draw-next { margin-block-start: var(--space-8); }
 

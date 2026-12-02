@@ -431,4 +431,19 @@ test.describe('D · the critic\'s improvements', () => {
     await expect(page.locator('#game-rail')).toBeVisible();
     await expect(page.locator('#game-rail .segment:has(input:checked)')).toHaveText('זכר');
   });
+
+  test('D9 · a moon for the pause, » for the skip, and the backs askew at ±2.5° that lift on touch', async ({ page }) => {
+    await seedCard(page);
+    expect(await page.locator('#site-header [data-action="pause"] svg path').getAttribute('d')).toMatch(/^M20 14\.5A8 8/);
+    const skip = await page.locator('.card-actions [data-action="skip"] svg path').evaluateAll(paths => paths.map(path => path.getAttribute('d')));
+    expect(skip).toEqual(['M5 6l6 6-6 6', 'M12 6l6 6-6 6']);
+    await seed(page, {});
+    await drawSpread(page);
+    const tilt = await page.locator('.card-back .back-design').evaluateAll(backs => backs.map(back => getComputedStyle(back).rotate));
+    expect(tilt).toEqual(['2.5deg', '-2.5deg']);
+    // The lift is a touch (:active) rule, not a hover one.
+    const lift = await page.evaluate(() => [...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+      .filter(rule => rule.selectorText === '.card-back:active .back-design').map(rule => rule.style.transform));
+    expect(lift.join(' ')).toContain('translateY(-12px)');
+  });
 });

@@ -251,9 +251,9 @@ const enteringSelector = '.chapter-card';
 const icons = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
-  pause: '<path d="M9 6v12M15 6v12"/>',
+  pause: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   note: '<path d="M7 4h10v16l-5-3.5L7 20z"/>',
-  skip: '<path d="M15 6l-6 6 6 6"/><path d="M8 6v12"/>',
+  skip: '<path d="M5 6l6 6-6 6"/><path d="M12 6l6 6-6 6"/>',
   soften: '<path d="M4 15c4-8 12-8 16 0"/><path d="M8 19h8"/>',
   cards: '<rect x="4" y="6" width="11" height="14" rx="2"/><path d="M9 3h9a2 2 0 0 1 2 2v12"/>',
   pair: '<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>',
