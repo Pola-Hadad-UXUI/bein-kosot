@@ -795,6 +795,15 @@ body[data-screen="onboard"] #app, body[data-screen="summary"] #app { background:
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
 }
+/* Scrolled down: the question above is out of view, and a fade at the top says so. */
+.card-content.has-less {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32px);
+  mask-image: linear-gradient(to bottom, transparent, #000 32px);
+}
+.card-content.has-less.has-more {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 32px, #000 calc(100% - 40px), transparent);
+}
 .card-top { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8); color: var(--color-ink-muted); font: var(--type-label); }
 .card-top .system-icon { inline-size: 24px; block-size: 24px; }
 .card-top .deck-count { margin-inline-start: auto; color: var(--color-ink-muted); font: var(--type-small); }

@@ -462,6 +462,7 @@ function renderGame() {
 function markScroll(content) {
   const more = content.scrollHeight - content.clientHeight - content.scrollTop > 2;
   content.classList.toggle('has-more', more);
+  content.classList.toggle('has-less', content.scrollTop > 2);
 }
 const contentWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => {
   for (const entry of entries) markScroll(entry.target);

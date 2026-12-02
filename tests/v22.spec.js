@@ -382,6 +382,13 @@ test.describe('A2 · QA findings', () => {
       expect(await page.locator('.stage').evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
       // The answer is in view inside the card.
       await expect(page.locator('.card-content .widget-response p').first()).toBeInViewport();
+      // A fade says where more of the card is: at the top once scrolled down, at the bottom while more is below.
+      const content = page.locator('.card-content');
+      await content.evaluate(element => { element.scrollTop = 0; element.dispatchEvent(new Event('scroll')); });
+      await expect(content).not.toHaveClass(/has-less/);
+      if (await content.evaluate(element => element.scrollHeight > element.clientHeight + 2)) await expect(content).toHaveClass(/has-more/);
+      await content.evaluate(element => { element.scrollTop = element.scrollHeight; element.dispatchEvent(new Event('scroll')); });
+      if (await content.evaluate(element => element.scrollTop > 2)) await expect(content).toHaveClass(/has-less/);
       // A tap still works on the foot.
       await page.locator('.card-actions [data-action="note"]').tap();
       await expect(page.locator('#app-dialog h2')).toHaveText('מה כדאי לשמור מהשיחה?');
