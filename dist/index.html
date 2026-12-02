@@ -14,11 +14,11 @@
   <link rel="preload" as="image" href="assets/game/icons/open-worlds.svg">
   <link rel="preload" as="image" href="assets/game/icons/depth.svg">
   <link rel="preload" as="image" href="assets/game/icons/compass.svg">
-  <link rel="stylesheet" href="game.css?v=26">
-  <link rel="stylesheet" href="launch.css?v=10">
+  <link rel="stylesheet" href="game.css?v=27">
+  <link rel="stylesheet" href="launch.css?v=11">
   <script defer src="deck.js"></script>
   <script defer src="starters.js"></script>
-  <script defer src="app.js?v=26"></script>
+  <script defer src="app.js?v=27"></script>
 </head>
 <body data-screen="launch">
   <main id="launch" class="launch" aria-labelledby="launch-title">
@@ -45,9 +45,18 @@
       <div class="card-fan">
         <img class="fan-card fan-1" src="assets/texture/card-back-apricot.svg" width="221" height="310" alt="" fetchpriority="high">
         <div class="fan-card fan-face">
-          <span class="fan-face-head"><img src="assets/game/icons/new-view.svg" width="44" height="44" alt=""></span>
-          <span class="fan-face-meta">מבט חדש</span>
-          <span class="fan-question"></span>
+          <div class="fan-face-card">
+            <span class="fan-face-head"><img src="assets/game/icons/new-view.svg" width="64" height="64" alt=""></span>
+            <span class="fan-face-content">
+              <span class="fan-face-meta"><img src="assets/game/icons/new-view.svg" width="24" height="24" alt=""><span>קלף שיחה</span><span class="fan-cue"></span></span>
+              <span class="fan-question"></span>
+              <span class="fan-hint"></span>
+            </span>
+            <span class="fan-face-actions">
+              <span><svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v16l-5-3.5L7 20z"/></svg>לשמור תובנה</span>
+              <span><svg class="ui-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6"/><path d="M12 6l6 6-6 6"/></svg>לדלג בלי להסביר</span>
+            </span>
+          </div>
         </div>
         <img class="fan-card fan-3" src="assets/texture/card-back-blue.svg" width="221" height="310" alt="">
       </div>

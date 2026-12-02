@@ -99,11 +99,14 @@ test.describe('the app shell', () => {
 test.describe('launch', () => {
   test('logo at the top right, the promise and three promises, a fan of three backs on the night', async ({ page }) => {
     const logo = await page.locator('.launch-logo').boundingBox();
-    expect(logo.y).toBeLessThan(60);
+    const { width: viewWidth, height: viewHeight } = page.viewportSize();
+    // V2.2 (A1·2): in portrait the logo moved from the night to the top of the light half.
+    if (viewWidth > viewHeight) expect(logo.y).toBeLessThan(60);
+    else expect(logo.y).toBeGreaterThanOrEqual((await page.locator('.lead-art').boundingBox()).height);
     expect(logo.x + logo.width).toBeGreaterThan(page.viewportSize().width / 2);
     await expect(page.locator('.launch-promises li')).toHaveText(['חמש מערכות, מהקל אל העמוק', 'מעמיקים רק כששני הצדדים בוחרים', 'בלי הקלטה, הכול נשאר במכשיר']);
     const art = await page.locator('.lead-art').boundingBox();
-    expect(art.x).toBeLessThan(logo.x);
+    if (viewWidth > viewHeight) expect(art.x).toBeLessThan(logo.x);
     expect(await page.locator('.lead-art').evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgb(36, 33, 36)');
     await expect(page.locator('.lead-art .card-fan .fan-card')).toHaveCount(3);
     await expect(page.locator('img[src*="two-reds"]')).toHaveCount(0);
@@ -200,7 +203,10 @@ test.describe('gate and draw', () => {
     await seed(page, {});
     const info = await page.locator('.chapter-info').boundingBox();
     const art = await page.locator('.chapter-art').boundingBox();
-    expect(art.x + art.width).toBeLessThanOrEqual(info.x + 1);
+    // V2.2 (A1·4): in portrait the gate is a column, with the art tile on top.
+    const { width: viewWidth, height: viewHeight } = page.viewportSize();
+    if (viewWidth > viewHeight) expect(art.x + art.width).toBeLessThanOrEqual(info.x + 1);
+    else expect(art.y + art.height).toBeLessThanOrEqual(info.y + 1);
     expect(await page.locator('.chapter-art').evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgb(36, 33, 36)');
     await expect(page.locator('.chapter-info .eyebrow')).toHaveText('מערכה 1 מתוך 5');
     await expect(page.locator('.chapter-card .tag')).toHaveText(['3 קלפים במערכה', 'שאלות קלות', 'שיחה · בחירה · ניחוש']);
@@ -217,10 +223,10 @@ test.describe('gate and draw', () => {
     await drawSpread(page);
     await expect(page.locator('.draw-area h1')).toHaveText('בוחרים קלף אחד');
     await expect(page.locator('.draw-area > p')).toHaveText('הרמז אומר על מה הקלף, והתג אומר איך עונים עליו.');
-    // The layout size: since V2.1 (D9) the backs lie at ±2.5°, which widens their screen box.
+    // The layout size: since V2.1 (D9) the backs lie at ±2.5°, which widens their screen box. V2.2 (A1·4): 254×346, as in Figma.
     const back = await page.locator('.back-design').first().evaluate(element => ({ width: element.offsetWidth, height: element.offsetHeight }));
-    expect(back.width).toBe(220);
-    expect(back.height).toBe(310);
+    expect(back.width).toBe(254);
+    expect(back.height).toBe(346);
     await expect(page.locator('button[data-action="next-act"]')).toHaveCount(0);
     await page.locator('button[data-action="reveal"]').first().tap();
     await page.waitForTimeout(REVEAL_SETTLE);
@@ -247,8 +253,9 @@ test.describe('the open card', () => {
       expect(Math.round(aids.y + aids.height)).toBe(height);
     }
     expect(await page.locator('.table-aids').evaluate(element => getComputedStyle(element).overflowY)).toBe('auto');
+    // V2.2 (A1·4): clamp(520px, 44vw, 600px) in landscape, 600 in portrait.
     const card = await page.locator('.open-card').boundingBox();
-    expect(card.width).toBeLessThanOrEqual(520);
+    expect(Math.round(card.width)).toBe(width > height ? Math.min(600, Math.max(520, Math.round(width * 0.44))) : 600);
     // The turn toggle first: at the top in the side panel, in the right column of the bottom sheet; consent after it.
     const toggle = await page.locator('.turn-toggle').boundingBox();
     const consent = await page.locator('.inline-depth').boundingBox();

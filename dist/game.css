@@ -34,6 +34,8 @@
   --table-vignette: radial-gradient(ellipse 75% 70% at 50% 45%, rgb(36 33 36 / 0) 0%, rgb(36 33 36 / .07) 100%);
   /* Forward in RTL points left: ←. */
   --arrow-forward: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E");
+  /* Back in RTL points right: →. */
+  --arrow-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E");
   --shadow-panel: 0 1px 3px rgb(36 33 36 / .08), 0 18px 40px -16px rgb(36 33 36 / .28);
   --color-rule: rgb(36 33 36 / .12);
   /* Field and control edges need 3:1 against the ground (WCAG 1.4.11). */
@@ -249,13 +251,22 @@ a { color: inherit; }
   -webkit-mask: var(--arrow-forward) center / contain no-repeat;
   mask: var(--arrow-forward) center / contain no-repeat;
 }
+.back-arrow::before {
+  content: "";
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  background: currentColor;
+  -webkit-mask: var(--arrow-back) center / contain no-repeat;
+  mask: var(--arrow-back) center / contain no-repeat;
+}
 .actions > .primary:not(:only-child), .dialog-actions > .primary:not(:only-child) { order: 9; }
 :is(.actions, .dialog-actions) > .primary:not(:only-child) { margin-inline-start: auto; }
 .actions > .action-note { order: 10; }
 @media (hover: hover) { .primary:hover:not(:disabled):not([aria-disabled="true"]) { background: #3a3439; } }
 .primary:is(:disabled, [aria-disabled="true"]) { opacity: 1; background: var(--color-rule); color: var(--color-ink-muted); cursor: default; }
 .secondary {
-  min-block-size: 48px;
+  min-block-size: 52px;
   padding-inline: var(--space-24);
   border: 1.5px solid var(--color-ink);
   color: var(--color-ink);
@@ -263,16 +274,14 @@ a { color: inherit; }
   font-weight: 500;
 }
 @media (hover: hover) { .secondary:hover:not(:disabled) { background: var(--color-wash); } }
+/* The quiet button: Bold 17, a 44px touch target, no underline. Never a link look for an action. */
 .quiet-link {
-  padding-inline: var(--space-4);
+  padding-inline: var(--space-12);
   border: 0;
   color: var(--color-ink);
-  font: var(--type-label);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
+  font: var(--type-button);
 }
-@media (hover: hover) { .quiet-link:hover:not(:disabled) { text-decoration-thickness: 2px; } }
+@media (hover: hover) { .quiet-link:hover:not(:disabled) { background: var(--color-wash); } }
 .quiet { padding-inline: var(--space-8); border: 0; color: var(--color-ink-muted); }
 @media (hover: hover) { .quiet:hover:not(:disabled) { color: var(--color-ink); background: var(--color-wash); } }
 .close-x {
@@ -284,10 +293,12 @@ a { color: inherit; }
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  /* A filled circle, so the X reads as a control on the panel. */
+  background: var(--color-card);
   color: var(--color-ink);
+  box-shadow: 0 1px 2px rgb(36 33 36 / .1);
 }
-@media (hover: hover) { .close-x:hover { background: var(--color-wash); } }
+@media (hover: hover) { .close-x:hover { background: #fff; } }
 .close-x .ui-icon { inline-size: 22px; block-size: 22px; }
 
 /* Tags: small, quiet facts. Not buttons. */
@@ -406,52 +417,133 @@ input:not([type="radio"]):not([type="checkbox"]):not([type="range"]), textarea {
 }
 input::placeholder, textarea::placeholder { color: var(--color-ink-muted); opacity: 1; }
 
-/* ── Onboarding: a centered stage of 640 and a fixed footer bar. ── */
+/* ── Onboarding: a panel card on the table (column 640, padding 40, radius 20), centered, with its button row inside. ── */
 body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-screen="summary"] #app { display: block; }
 #app { grid-row: 2; position: relative; min-block-size: 0; overflow: hidden; }
-.onboard-shell { block-size: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-.onboard-body { overflow-y: auto; overscroll-behavior: contain; padding: var(--space-32) var(--gutter); }
-.onboard-stage { max-inline-size: 640px; margin-inline: auto; }
-.stepper {
+body[data-screen="onboard"] #app, body[data-screen="summary"] #app { background: var(--table-vignette), var(--color-table); }
+.onboard-shell { block-size: 100%; }
+.onboard-body {
+  block-size: 100%;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: safe center;
+  justify-items: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-24) var(--gutter);
+}
+/* The same height on every step, so "הבא" and "חזרה" keep their place; the content scrolls inside if it must. */
+.onboard-stage {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(720px, 100%);
+  block-size: min(620px, calc(100dvh - var(--header-height) - 2 * var(--space-24)));
+  min-block-size: 0;
+  padding: var(--space-40);
+  border-radius: var(--radius-sheet);
+  background: var(--color-panel);
+  box-shadow: var(--shadow-panel);
+}
+.onboard-scroll { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; margin: -4px; padding: 4px; }
+.stepper {
+  display: flex;
+  align-items: center;
   gap: var(--space-12);
   padding: 0;
   list-style: none;
 }
 .stepper li {
   display: flex;
-  align-items: baseline;
-  gap: 0 var(--space-8);
+  align-items: center;
+  flex: 1 1 0;
+  gap: var(--space-8);
   min-inline-size: 0;
-  padding-block-start: var(--space-8);
-  border-block-start: 3px solid var(--color-rule);
   color: var(--color-ink-muted);
-  font: var(--type-small);
+  font: var(--type-label);
 }
-.stepper li[aria-current="step"] { color: var(--color-ink); font-weight: 700; border-color: var(--color-ink); }
-.stepper li.is-done { border-color: var(--color-ink-muted); }
-.step-number { font-variant-numeric: tabular-nums; }
+.stepper li:last-child { flex: 0 0 auto; }
+/* A thin line to the next step. */
+.stepper li:not(:last-child)::after { content: ""; flex: 1 1 auto; min-inline-size: 12px; block-size: 1.5px; background: var(--color-rule); }
+.stepper li.is-done:not(:last-child)::after { background: var(--color-ink); }
+.step-label { white-space: nowrap; }
+.step-number {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+  border: 1.5px solid var(--color-rule-input);
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-ink-muted);
+  font: var(--type-label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.stepper li[aria-current="step"] { color: var(--color-ink); font-weight: 700; }
+.stepper li[aria-current="step"] .step-number { border-color: var(--color-ink); background: var(--color-accent); color: var(--color-ink); font-weight: 700; }
+.stepper li.is-done { color: var(--color-ink); }
+.stepper li.is-done .step-number { border-color: var(--color-ink); background: var(--color-ink); }
+.stepper li.is-done .step-number::before {
+  content: "";
+  inline-size: 11px;
+  block-size: 9px;
+  background: var(--color-ground);
+  clip-path: polygon(0 53%, 15% 36%, 39% 62%, 85% 6%, 100% 23%, 40% 95%);
+}
 .setup-panel { display: grid; gap: var(--space-24); margin-block-start: var(--space-32); }
-.setup-panel h1 { font: var(--type-display); text-wrap: balance; }
+.setup-panel h1 { font: var(--type-title); text-wrap: balance; }
 .setup-panel .lede { margin-block-start: calc(-1 * var(--space-16)); }
 .name-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-24); }
 .name-grid label { display: grid; gap: var(--space-8); color: var(--color-ink-muted); font: var(--type-label); text-align: right; }
 .name-grid label small { font: var(--type-small); }
 .name-label { color: var(--color-ink); }
-.onboard-footer {
-  padding: var(--space-16) var(--gutter) max(var(--space-16), env(safe-area-inset-bottom));
-  border-block-start: 1px solid var(--color-rule);
-  background: var(--color-ground);
+
+/* Choice tiles (V2/שורת בחירה): paper, radius 12, at least 80 high. Chosen: accent, an ink line, bold and a ✓ square. */
+.setup-panel .choice-grid, .setup-panel .agreement-list { gap: var(--space-12); }
+.setup-panel .address-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.setup-panel :is(.choice, .agreement) {
+  align-items: center;
+  gap: var(--space-16);
+  min-block-size: 80px;
+  padding: var(--space-16) var(--space-16) var(--space-16) var(--space-24);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-input);
+  background: var(--color-card);
+  box-shadow: 0 1px 2px rgb(36 33 36 / .06);
+  transition: background-color .18s ease, border-color .18s ease;
 }
+.setup-panel :is(.choice, .agreement) + :is(.choice, .agreement) { border-block-start: 1.5px solid transparent; }
+.setup-panel :is(.choice, .agreement):has(input:checked) { border-color: var(--color-ink); background: var(--color-accent); }
+.setup-panel :is(.choice, .agreement):has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.setup-panel :is(.choice, .agreement) input:focus-visible { outline: none; }
+.setup-panel :is(.choice, .agreement) > span { display: grid; gap: 2px; }
+.setup-panel .address-choices .choice { padding-inline: var(--space-16); }
+/* The square: empty with a line, or ink with a paper ✓; the same for a radio and a checkbox. */
+.setup-panel :where(.choice, .agreement) input:is([type="checkbox"], [type="radio"]) {
+  inline-size: 24px;
+  block-size: 24px;
+  margin: 0;
+  border: 1.5px solid var(--color-rule-input);
+  border-radius: 6px;
+  background: var(--color-card);
+}
+.setup-panel :where(.choice, .agreement) input:is([type="checkbox"], [type="radio"]):checked { border-color: var(--color-ink); background: var(--color-ink); }
+.setup-panel :where(.choice, .agreement) input:is([type="checkbox"], [type="radio"]):checked::before {
+  content: "";
+  inline-size: 13px;
+  block-size: 10px;
+  border-radius: 0;
+  background: var(--color-ground);
+  clip-path: polygon(0 53%, 15% 36%, 39% 62%, 85% 6%, 100% 23%, 40% 95%);
+}
+
+.onboard-footer { flex: none; padding-block-start: var(--space-24); }
 /* RTL: column 1 is the right edge. "חזרה" sits there; "הבא" always holds the left edge. */
 .onboard-footer-inner {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-16);
-  max-inline-size: 640px;
-  margin-inline: auto;
 }
 .onboard-back { grid-column: 1; min-block-size: 56px; min-inline-size: 120px; }
 .remaining { grid-column: 2; justify-self: end; color: var(--color-ink-muted); font: var(--type-small); text-align: end; }
@@ -630,45 +722,57 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 .inline-depth .agreement:has(input:checked) .consent-name { font-weight: 700; }
 /* Under the card each row shows only the name, on one line; the full label is for screen readers. */
 .inline-depth .consent-name { position: relative; flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The switch: a real checkbox. The knob sits at the start when off and moves to the end when on. */
+/* The switch: a real checkbox. Off: a light track with an ink line and an ink knob at the start, never a grey fill.
+   On: an accent track, the knob moves to the end. */
 :is(.inline-depth, .depth-choice) .agreement input[type="checkbox"] {
   position: relative;
   display: block;
   inline-size: 44px;
   block-size: 26px;
   margin: 0;
-  border: 0;
+  border: 1.5px solid var(--color-ink);
   border-radius: 13px;
-  background: var(--color-rule-input);
+  background: var(--color-card);
   transition: background-color .16s ease;
 }
 :is(.inline-depth, .depth-choice) .agreement input[type="checkbox"]::before {
   content: "";
   position: absolute;
-  inset-block-start: 3px;
-  inset-inline-start: 3px;
-  inline-size: 20px;
-  block-size: 20px;
+  inset-block-start: 2.5px;
+  inset-inline-start: 2.5px;
+  inline-size: 18px;
+  block-size: 18px;
   border-radius: 50%;
-  background: var(--color-card);
+  background: var(--color-ink);
   clip-path: none;
-  box-shadow: 0 1px 2px rgb(36 33 36 / .3);
   transition: inset-inline-start .16s ease;
 }
-:is(.inline-depth, .depth-choice) .agreement input[type="checkbox"]:checked { background: var(--color-ink); }
-:is(.inline-depth, .depth-choice) .agreement input[type="checkbox"]:checked::before { inset-inline-start: 21px; background: var(--color-accent); }
+:is(.inline-depth, .depth-choice) .agreement input[type="checkbox"]:checked { background: var(--color-accent); }
+:is(.inline-depth, .depth-choice) .agreement input[type="checkbox"]:checked::before { inset-inline-start: 20.5px; background: var(--color-ink); }
 .inline-depth-footer { display: grid; justify-items: start; gap: var(--space-8); }
 #inline-depth-status { color: var(--color-ink-muted); font: var(--type-small); }
 /* "לשכבת העומק" appears only once both sides agreed. */
 .inline-depth-footer button:disabled { display: none; }
 
-/* The stage: the card at most 520 wide and its one action 16px under it, as one unit. */
-.card-unit { display: grid; gap: var(--space-16); inline-size: min(520px, 100%); margin-inline: auto; }
+/* The stage: the card (clamp 520–600 in landscape, 600 in portrait) and its one action 16px under it, as one unit.
+   The unit never grows past the stage: on a tall card only the card's middle scrolls, so its head, its foot
+   and "לקלף הבא" all stay on screen and nothing covers anything. */
+.card-unit {
+  --stage-room: calc(100dvh - var(--header-height) - 2 * var(--space-16));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  inline-size: min(100%, clamp(520px, 44vw, 600px));
+  max-block-size: var(--stage-room);
+  margin-inline: auto;
+}
 .open-card {
   display: flex;
   flex-direction: column;
-  inline-size: min(520px, 100%);
+  flex: 0 1 auto;
+  inline-size: 100%;
   min-inline-size: 0;
+  min-block-size: 0;
   margin-inline: auto;
   overflow: hidden;
   border-radius: var(--radius-card);
@@ -678,7 +782,11 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 }
 .card-head { position: relative; display: grid; place-items: center; flex: none; block-size: 96px; overflow: hidden; background: var(--color-card-head); }
 .card-head-symbol { inline-size: 64px; block-size: 64px; object-fit: contain; }
-.card-content { display: grid; gap: var(--space-12); padding: var(--space-24) var(--space-32) 0; }
+.card-content { display: grid; gap: var(--space-12); flex: 0 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-24) var(--space-32) 0; }
+.card-content.has-more {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+}
 .card-top { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-8); color: var(--color-ink-muted); font: var(--type-label); }
 .card-top .system-icon { inline-size: 24px; block-size: 24px; }
 .card-top .deck-count { margin-inline-start: auto; color: var(--color-ink-muted); font: var(--type-small); }
@@ -688,6 +796,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 .card-quick-actions { display: none; }
 /* The card's foot: three quiet actions with a symbol and a label. */
 .card-actions {
+  flex: none;
   gap: var(--space-4);
   margin: var(--space-16) var(--space-24) 0;
   padding-block: var(--space-4) var(--space-8);
@@ -709,6 +818,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   position: sticky;
   inset-block-end: 0;
   z-index: 1;
+  flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-12);
@@ -762,7 +872,16 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 .imagery .widget-options .chip { justify-content: start; padding-inline: var(--space-16); text-align: start; }
 .imagery .widget-options .chip span { min-inline-size: 0; }
 .imagery-icon { flex: none; order: 1; inline-size: 24px; block-size: 24px; }
-.widget > .range-confirm { justify-self: start; padding-inline: 0; }
+.widget > .range-confirm { justify-self: start; margin-inline-start: calc(-1 * var(--space-12)); }
+/* "✓ זה המקום שלי כרגע": the check is drawn, so the button's name stays the words. */
+.check-mark::before {
+  content: "";
+  flex: none;
+  inline-size: 13px;
+  block-size: 10px;
+  background: currentColor;
+  clip-path: polygon(0 53%, 15% 36%, 39% 62%, 85% 6%, 100% 23%, 40% 95%);
+}
 .range-done { min-block-size: 44px; display: flex; align-items: center; color: var(--color-ink-muted); font: var(--type-small); }
 .widget-response { display: grid; gap: var(--space-4); color: var(--color-ink-muted); font: var(--type-body); }
 .widget-response p + p { color: var(--color-ink); }
@@ -797,32 +916,33 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 
 /* ── Gate: a chapter card. What waits at the start side, a dark art tile at the end side. ── */
 .chapter-card {
-  /* One object on the table: a single card with the act's art tile inside it. */
+  /* One object on the table: a single card, 880 wide, with the act's art tile flush to its end edge (300 wide). */
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(24px, 4vw, 48px);
-  inline-size: min(980px, 100%);
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: stretch;
+  inline-size: min(880px, 100%);
+  min-block-size: 390px;
   margin-inline: auto;
-  padding: clamp(20px, 3vw, 32px);
+  overflow: hidden;
   border-radius: var(--radius-card);
   background: var(--color-card);
   box-shadow: var(--shadow-card);
 }
-.chapter-info { display: grid; justify-items: start; gap: var(--space-16); min-inline-size: 0; }
+.chapter-info { display: grid; align-content: center; justify-items: start; gap: var(--space-16); min-inline-size: 0; padding: var(--space-40); }
 .chapter-info h1 { font: var(--type-display); text-wrap: balance; }
 .chapter-lede { max-inline-size: 40ch; color: var(--color-ink); font: var(--type-body); }
 .chapter-depth { max-inline-size: 40ch; color: var(--color-ink-muted); font: var(--type-small); }
-.chapter-info .actions { margin-block-start: var(--space-8); gap: var(--space-8) var(--space-24); }
-.depth-paths .action-note { flex-basis: 100%; color: var(--color-ink-muted); font: var(--type-small); }
+.chapter-info .actions { margin-block-start: var(--space-8); gap: var(--space-12); }
+.depth-paths { display: grid; justify-items: start; gap: var(--space-8); inline-size: 100%; margin-block-start: var(--space-8); }
+.depth-paths .actions { flex-wrap: nowrap; inline-size: 100%; margin-block-start: 0; }
+.depth-paths .actions > button { flex: none; }
+.depth-paths .action-note { color: var(--color-ink-muted); font: var(--type-small); }
+.depth-paths .depth-pass { margin-inline-start: calc(-1 * var(--space-12)); }
 .chapter-more { justify-self: stretch; }
 .chapter-art {
   display: grid;
   place-items: center;
-  inline-size: 100%;
-  max-block-size: min(480px, calc(100dvh - var(--header-height) - 140px));
-  aspect-ratio: 4 / 5;
-  border-radius: 14px;
+  min-block-size: 0;
   background: var(--color-night);
 }
 /* Entering an act: the chapter card rises in, once per arrival. */
@@ -830,7 +950,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   .chapter-card.is-entering { animation: chapter-in 320ms cubic-bezier(.2, .7, .3, 1) both; }
 }
 @keyframes chapter-in { from { opacity: 0; transform: translateY(18px) scale(.985); } }
-.chapter-art img { inline-size: 56%; block-size: auto; aspect-ratio: 1; object-fit: contain; }
+.chapter-art img { inline-size: 62%; max-inline-size: 200px; block-size: auto; aspect-ratio: 1; object-fit: contain; }
 
 /* Checkpoint and the breather: a short centered composition. */
 .chapter-intro {
@@ -849,7 +969,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 
 /* ── Draw: card backs at real size. A tap lifts and flips; nothing depends on hover. ── */
 .draw-area { display: grid; justify-items: center; gap: var(--space-8); text-align: center; }
-.draw-area h1 { font: var(--type-display); text-wrap: balance; }
+.draw-area h1 { font: var(--type-title); text-wrap: balance; }
 .draw-area > p { color: var(--color-ink-muted); font: var(--type-body); }
 .draw-grid {
   display: flex;
@@ -863,7 +983,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   flex-direction: column;
   align-items: center;
   gap: var(--space-12);
-  inline-size: 220px;
+  inline-size: 254px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-back);
@@ -875,8 +995,8 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   --back-vector: url("assets/texture/card-back-blue.svg");
   --back-texture: url("assets/texture/card-back-blue-grain.webp");
   display: block;
-  inline-size: 220px;
-  block-size: 310px;
+  inline-size: 254px;
+  block-size: 346px;
   border-radius: var(--radius-back);
   background-color: var(--color-night);
   background-image: var(--back-texture), var(--back-vector);
@@ -896,7 +1016,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 .card-back:nth-child(2) .back-design { rotate: -2.5deg; }
 /* A touch lifts the back off the table. */
 .card-back:active .back-design { transform: translateY(-12px) scale(1.02); box-shadow: 0 24px 36px -10px rgb(36 33 36 / .45); }
-.back-cue { max-inline-size: 220px; font: var(--type-title); text-wrap: balance; overflow-wrap: anywhere; }
+.back-cue { max-inline-size: 254px; font: var(--type-title); text-wrap: balance; overflow-wrap: anywhere; }
 .draw-next { margin-block-start: var(--space-8); }
 
 /* ── The menu: a drawer from the end side (left), with X, Escape and the backdrop to close it. ── */
@@ -954,7 +1074,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 .drawer-section { padding-block: var(--space-16); border-block-start: 1px solid var(--color-rule); }
 .drawer-title { margin-block-end: var(--space-8); color: var(--color-ink-muted); font: var(--type-label); }
 .drawer-empty { color: var(--color-ink-muted); font: var(--type-small); }
-.drawer-links { display: grid; justify-items: start; }
+.drawer-links { display: grid; justify-items: start; margin-inline-start: calc(-1 * var(--space-12)); }
 .drawer-section .notes-list { margin-block-end: var(--space-8); }
 .chapter-list { display: grid; padding: 0; list-style: none; }
 .chapter-item {
@@ -1050,18 +1170,32 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 .dialog-content form { display: grid; gap: var(--space-12); }
 .dialog-content textarea { resize: vertical; min-block-size: 120px; }
 .dialog-actions { gap: var(--space-12) var(--space-16); margin-block-start: var(--space-8); }
+/* The depth dialog: both paths share one row. */
+.depth-actions { flex-wrap: nowrap; }
+.depth-actions > button { flex: 1 1 0; min-inline-size: 0; padding-inline: var(--space-16); }
+.dialog-more { display: flex; margin-block-start: calc(-1 * var(--space-8)); margin-inline-start: calc(-1 * var(--space-12)); }
 .app-dialog .hint-options { margin-block: var(--space-4) var(--space-8); }
 .depth-choice { margin-block: var(--space-4); }
 
-/* ── Summary: a header, three folds, one primary. It scrolls inside itself. ── */
-.summary-scroll { block-size: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-32) var(--gutter); }
-.summary-panel { display: grid; gap: 0; max-inline-size: 720px; margin-inline: auto; }
-.summary-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-16); margin-block-end: var(--space-24); }
+/* ── Summary: a panel card on the table (680, radius 20), a header with X, three folds, one primary. ── */
+.summary-scroll { block-size: 100%; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: safe center; padding: var(--space-24) var(--gutter); }
+.summary-panel {
+  display: grid;
+  gap: 0;
+  inline-size: min(680px, 100%);
+  margin-inline: auto;
+  padding: var(--space-32) var(--space-40) var(--space-24);
+  border-radius: var(--radius-sheet);
+  background: var(--color-panel);
+  box-shadow: var(--shadow-panel);
+}
+.summary-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-16); margin-block-end: var(--space-16); }
 .summary-head h1 { margin-block: var(--space-4) var(--space-8); font: var(--type-display); }
-.summary-panel .fold > summary { min-block-size: 56px; font: var(--type-title); }
+.summary-panel .fold > summary { min-block-size: 52px; font: var(--type-title); }
 .summary-panel .fold:last-of-type { border-block-end: 1px solid var(--color-rule); }
+.summary-foot { display: flex; margin-block-start: var(--space-8); margin-inline-start: calc(-1 * var(--space-12)); }
 .fold-count { display: inline-grid; place-items: center; min-inline-size: 24px; padding-inline: 6px; border-radius: 12px; background: var(--color-card-head); font: var(--type-label); }
-.summary-themes { color: var(--color-ink); font: var(--type-label); font-weight: 700; }
+.summary-themes .tag { background: var(--color-card); font-weight: 700; }
 .summary-explain { font: var(--type-small); }
 .summary-choices, .notes-list { display: grid; margin: 0; padding: 0; list-style: none; }
 .summary-choices li, .notes-list li {
@@ -1073,7 +1207,7 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   white-space: pre-wrap;
 }
 .fold-body .quiet-link { justify-self: start; }
-.summary-panel > .actions { gap: var(--space-12) var(--space-16); margin-block: var(--space-24) var(--space-16); }
+.summary-panel > .actions { gap: var(--space-12) var(--space-16); margin-block: var(--space-24) var(--space-12); }
 .summary-panel textarea { min-block-size: 160px; margin-block-start: var(--space-16); }
 
 /* ── Short screens (iPad landscape 1024×768): smaller question and head band. ── */
@@ -1087,44 +1221,71 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   .setup-panel .lede { margin-block-start: calc(-1 * var(--space-8)); }
 }
 
+/* Wide landscape (1280 and up, not short): a larger question on a wider card. */
+@media (min-width: 1280px) and (min-height: 821px) {
+  :root { --type-question: 700 30px/40px var(--font-family); }
+}
+
 @media (max-width: 900px) {
   :root { --aids-width: 272px; }
   .table-aids { padding-inline: var(--space-16); }
   .game-layout[data-phase="card"] .stage { padding-inline: var(--space-16); }
 }
 
-/* ── Portrait iPads (768×1024, 1024×1366): the stage on top, the aids as a bottom sheet in two columns. ── */
+/* ── Portrait iPads (768×1024, 1024×1366): the stage on top, the aids as a bottom sheet in two columns.
+   The sheet is a fixed 40dvh and scrolls inside itself, so opening the starters never moves the card. ── */
 @media (orientation: portrait) and (min-width: 600px) {
-  .game-layout[data-phase="card"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  /* The gate is a column: the art tile on top, flush to the card's edges, and the info under it. */
+  .chapter-card { grid-template-columns: minmax(0, 1fr); inline-size: min(640px, 100%); }
+  .chapter-art { order: -1; block-size: 220px; }
+  .game-layout[data-phase="card"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 40dvh; }
   .game-layout[data-phase="card"] .stage { grid-row: 1; }
+  .game-layout[data-phase="card"] .card-unit { --stage-room: calc(60dvh - var(--header-height) - 2 * var(--space-16)); inline-size: min(100%, 600px); }
   .game-layout[data-phase="card"] .table-aids {
+    position: relative;
     grid-row: 2;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: "turn consent" "hint consent";
+    grid-template-areas: "turn listen" "hint consent";
     align-content: start;
+    align-items: start;
     gap: var(--space-16) var(--space-32);
-    max-block-size: 42dvh;
+    block-size: 40dvh;
+    max-block-size: none;
     margin: 0 var(--space-16);
-    padding: var(--space-24) var(--space-24) max(var(--space-24), env(safe-area-inset-bottom));
+    padding: var(--space-32) var(--space-24) max(var(--space-24), env(safe-area-inset-bottom));
     border-end-start-radius: 0;
     border-end-end-radius: 0;
     box-shadow: 0 -1px 3px rgb(36 33 36 / .06), 0 -16px 36px -18px rgb(36 33 36 / .3);
   }
-  .table-aids:not(:has(.inline-depth)) { grid-template-areas: "turn hint"; }
+  /* The sheet's handle, 36×4. */
+  .game-layout[data-phase="card"] .table-aids::before {
+    content: "";
+    position: absolute;
+    inset-block-start: var(--space-12);
+    inset-inline: 0;
+    inline-size: 36px;
+    block-size: 4px;
+    margin-inline: auto;
+    border-radius: 2px;
+    background: var(--color-rule-input);
+  }
+  .table-aids:not(:has(.inline-depth)) { grid-template-areas: "turn listen" "hint ."; }
   .table-aids .turn-block { grid-area: turn; }
   .table-aids .hint-panel { grid-area: hint; }
-  .table-aids .inline-depth { grid-area: consent; align-self: start; margin-block-start: 0; }
+  .table-aids .listener { grid-area: listen; margin-block-start: 0; }
+  .table-aids .inline-depth { grid-area: consent; margin-block-start: 0; }
 }
 
 /* Narrow windows: one column that scrolls inside the app area. */
 @media (max-width: 720px) {
   .header-button span { display: none; }
   .chapter-card { grid-template-columns: minmax(0, 1fr); }
-  .chapter-art { max-block-size: 220px; aspect-ratio: auto; block-size: 220px; order: -1; }
+  .chapter-art { block-size: 200px; order: -1; }
   .game-layout[data-phase="card"] { overflow-y: auto; }
   .game-layout[data-phase="card"] .stage { overflow: visible; }
   .table-aids { overflow: visible; max-block-size: none; }
+  .card-unit { max-block-size: none; }
 }
 
 @media (max-width: 640px) {
@@ -1133,20 +1294,22 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   .act-label { font: var(--type-small); }
   .act-segment { inline-size: 18px; }
   .name-grid { grid-template-columns: minmax(0, 1fr); }
-  .table-aids .hint-panel { display: none; }
+  .table-aids :is(.hint-panel, .listener) { display: none; }
   .card-quick-actions { display: flex; }
   .card-content { padding-inline: var(--space-24); }
   .card-actions { margin-inline: var(--space-16); }
   .draw-grid { gap: var(--space-16); }
   .card-back, .back-design, .back-cue { inline-size: min(150px, 42vw); }
-  .back-design { block-size: auto; aspect-ratio: 220 / 310; }
+  .back-design { block-size: auto; aspect-ratio: 254 / 346; }
   .primary { min-inline-size: 0; }
   .onboard-footer .primary { min-inline-size: 140px; }
 }
 
 /* ── Motion (D10): arriving on a screen, the turn passing, the act step, a fold opening. ── */
 @media (prefers-reduced-motion: no-preference) {
-  :is(.draw-area, .chapter-intro, .onboard-stage, .summary-panel).is-entering { animation: screen-in 240ms ease-out both; }
+  :is(.draw-area, .chapter-intro, .summary-panel).is-entering { animation: screen-in 240ms ease-out both; }
+  /* Between the opening steps the panel card stays put, so its button row never moves; only its content arrives. */
+  .onboard-scroll.is-entering { animation: fade-in 240ms ease-out both; }
   /* The card flips in 3D inside it, so the unit only fades: a transform here would flatten the flip. */
   .card-unit.is-entering { animation: fade-in 240ms ease-out both; }
   .turn-segment.is-new { animation: segment-in 260ms cubic-bezier(.2, .7, .3, 1); }

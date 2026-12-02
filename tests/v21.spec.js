@@ -224,16 +224,22 @@ test.describe('D · the critic\'s improvements', () => {
       expect(art.y).toBe(0);
       expect(art.y + art.height).toBeLessThanOrEqual(copy.y);
       expect(Math.round(art.width)).toBe(size.width);
-      expect((await page.locator('.launch-logo').boundingBox()).y).toBeLessThan(80);
+      // V2.2 (A1·2): the logo moved from the night to the top of the light half, above the copy.
+      const logo = await page.locator('.launch-logo').boundingBox();
+      expect(logo.y).toBeGreaterThanOrEqual(art.y + art.height);
+      expect(logo.y + logo.height).toBeLessThanOrEqual(copy.y);
       await seedCard(page);
       const stage = await page.locator('.stage').boundingBox();
       const sheet = await page.locator('.table-aids').boundingBox();
       expect(sheet.y).toBeGreaterThanOrEqual(stage.y + stage.height - 1);
       expect(Math.round(sheet.y + sheet.height)).toBe(size.height);
       expect(sheet.width).toBeGreaterThan(size.width - 40);
+      // V2.2 (A3, Figma): the right column holds the turn and the thread; the left one the listener, then consent.
       const turn = await page.locator('.table-aids .turn-block').boundingBox();
+      const listener = await page.locator('.table-aids .listener').boundingBox();
       const consent = await page.locator('.table-aids .inline-depth').boundingBox();
-      expect(Math.abs(turn.y - consent.y)).toBeLessThan(40);
+      expect(Math.abs(turn.y - listener.y)).toBeLessThan(40);
+      expect(consent.y).toBeGreaterThan(listener.y + listener.height - 1);
       expect(turn.x).toBeGreaterThan(consent.x + consent.width);
       await expect(page.locator('button[data-action="complete"]')).toBeInViewport({ ratio: 1 });
       // A tall card scrolls in the stage, and its action stays on screen above the sheet.
@@ -359,11 +365,12 @@ test.describe('D · the critic\'s improvements', () => {
       await leftmost('.chapter-info .actions', 'depth gate');
       await seed(page, { screen: 'summary' });
       await leftmost('.summary-panel > .actions', 'summary');
-      // A single primary keeps its text column's start edge.
+      // A single primary keeps its text column's start edge. V2.2 (A3): the column now carries the card's padding.
       await seed(page, {});
       const info = await page.locator('.chapter-info').boundingBox();
+      const pad = await page.locator('.chapter-info').evaluate(element => parseFloat(getComputedStyle(element).paddingRight));
       const primary = await page.locator('.chapter-info .primary').boundingBox();
-      expect(Math.abs(primary.x + primary.width - (info.x + info.width))).toBeLessThanOrEqual(1);
+      expect(Math.abs(primary.x + primary.width - (info.x + info.width - pad))).toBeLessThanOrEqual(1);
     });
   });
 

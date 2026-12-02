@@ -216,7 +216,8 @@ async function eachDialog(page, check) {
     ['finish', async () => { await tapAction(page, 'rail'); await tapAction(page, 'finish-ask'); }],
     ['jump', async () => { await tapAction(page, 'rail'); await tapAction(page, 'jump-ask', '[data-index="2"]'); }],
     ['depth', async () => { await seedGame(page, { act: 3, phase: 'intro' }); await tapAction(page, 'depth-ask'); }],
-    ['reset', async () => { await seedSummary(page); await tapAction(page, 'rail'); await tapAction(page, 'reset-ask'); }],
+    // V2.2 (A1·5): the summary has no menu; its own quiet button asks for a new evening.
+    ['reset', async () => { await seedSummary(page); await tapAction(page, 'reset-ask'); }],
   ];
   for (const [name, open] of openers) {
     await seedCard(page, CARDS[0]);
