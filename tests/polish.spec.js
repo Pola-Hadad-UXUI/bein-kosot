@@ -10,7 +10,7 @@ test('the launch screen shows the brand name and the art', async ({ page }) => {
   // V2: a small logo at the top corner, and a fan of three card backs on the night instead of the abstract art.
   await expect(page.locator('.launch-mark')).toHaveCount(0);
   await expect(page.locator('.launch-brand')).toBeVisible();
-  await expect(page.locator('.launch-brand')).toHaveText('בין כוסות');
+  await expect(page.locator('.launch-brand')).toHaveText('בינינו');
   await expect(page.locator('.lead-art .art-pair')).toHaveCount(0);
   // V2.1 (D5): two backs and, on top, one card face up.
   await expect(page.locator('.lead-art .card-fan .fan-card')).toHaveCount(3);

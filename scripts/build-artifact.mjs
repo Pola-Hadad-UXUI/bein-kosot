@@ -25,11 +25,11 @@ const headKept = head
   .filter(line => !/<meta charset|<meta name="viewport"|<link rel="icon"/.test(line))
   .join('\n');
 
-const page = `<title>בין כוסות</title>
+const page = `<title>בינינו</title>
 ${headKept.trim()}
 <script>document.documentElement.lang=${JSON.stringify(lang)};document.documentElement.dir=${JSON.stringify(dir)};document.body.dataset.screen=${JSON.stringify(screen)};</script>
 ${body.trim()}
-`.replace(/<title>בין כוסות · [^<]*<\/title>\n?/, '');
+`.replace(/<title>בינינו · [^<]*<\/title>\n?/, '');
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });

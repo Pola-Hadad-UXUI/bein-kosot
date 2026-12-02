@@ -13,7 +13,7 @@ const deck = window.GAME_DECK;
 const chapters = deck.chapters;
 const depthAct = chapters.findIndex(chapter => chapter.isDeep);
 const storageKey = 'bein-kosot-table-v3';
-const gameName = 'בין כוסות';
+const gameName = 'בינינו';
 const defaultAddress = 'f';
 const defaultPace = 3;
 const steps = ['השמות', 'הסכם המרחב', 'הקצב'];
