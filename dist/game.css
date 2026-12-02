@@ -1144,6 +1144,20 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   .onboard-footer .primary { min-inline-size: 140px; }
 }
 
+/* ── Motion (D10): arriving on a screen, the turn passing, the act step, a fold opening. ── */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.draw-area, .chapter-intro, .onboard-stage, .summary-panel).is-entering { animation: screen-in 240ms ease-out both; }
+  /* The card flips in 3D inside it, so the unit only fades: a transform here would flatten the flip. */
+  .card-unit.is-entering { animation: fade-in 240ms ease-out both; }
+  .turn-segment.is-new { animation: segment-in 260ms cubic-bezier(.2, .7, .3, 1); }
+  .act-segment[data-status="current"] { animation: step-in 420ms cubic-bezier(.2, .7, .3, 1) both; transform-origin: right center; }
+  :is(.fold, .consent-more)[open] > :is(.fold-body, p) { animation: fold-in 220ms ease-out; }
+}
+@keyframes screen-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes segment-in { from { transform: scale(.92); opacity: .6; } }
+@keyframes step-in { from { transform: scaleX(.2); } }
+@keyframes fold-in { from { opacity: 0; transform: translateY(-6px); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

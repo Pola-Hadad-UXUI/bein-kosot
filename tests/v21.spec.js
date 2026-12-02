@@ -446,4 +446,25 @@ test.describe('D · the critic\'s improvements', () => {
       .filter(rule => rule.selectorText === '.card-back:active .back-design').map(rule => rule.style.transform));
     expect(lift.join(' ')).toContain('translateY(-12px)');
   });
+
+  test('D10 · motion on arriving, on the turn, on the step and on a fold, and none under reduced motion', async ({ page }) => {
+    const animation = (selector, pseudo) => page.locator(selector).first().evaluate(element => getComputedStyle(element).animationName);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await seed(page, {});
+    await drawSpread(page);
+    expect(await animation('.draw-area')).toBe('screen-in');
+    expect(await animation('#site-header .act-segment[data-status="current"]')).toBe('step-in');
+    await seedCard(page);
+    // A redraw that is not a new screen or a passed turn plays nothing.
+    expect(await animation('.turn-segment[aria-checked="true"]')).toBe('none');
+    await tapAction(page, 'turn');
+    expect(await animation('.turn-segment[aria-checked="true"]')).toBe('segment-in');
+    await page.locator('.consent-more > summary').tap();
+    expect(await animation('.consent-more[open] > p')).toBe('fold-in');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seed(page, {});
+    await drawSpread(page);
+    const still = await page.locator('.draw-area').evaluate(element => parseFloat(getComputedStyle(element).animationDuration));
+    expect(still).toBeLessThan(0.01);
+  });
 });

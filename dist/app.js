@@ -245,7 +245,7 @@ function show(position = 'keep') {
   }
 }
 
-const enteringSelector = '.chapter-card';
+const enteringSelector = '.chapter-card, .draw-area, .chapter-intro, .card-unit, .onboard-stage, .summary-panel';
 
 // Small line icons for quiet actions. Decorative: every button also has a text label.
 const icons = {
@@ -395,12 +395,16 @@ function openerOf() {
   return state.opener ?? (state.spoke ? 1 - state.turn : state.turn);
 }
 
+// Only a turn that just passed animates the toggle, not every redraw of it.
+let turnMotion = false;
+
 // The turn toggle: both names as a segmented control. Tapping the other name passes the turn to them.
 function turnToggle() {
   return `<div class="turn-block"><p class="aids-label" aria-hidden="true">של מי התור?</p>
     <div class="turn-toggle" role="radiogroup" aria-label="של מי התור">${[0, 1].map(index => {
       const active = index === state.turn;
-      return `<button type="button" role="radio" aria-checked="${active}" class="turn-segment role-chip ${active ? 'role-speaker' : 'role-listener'}"${active ? '' : ' data-action="turn"'}><bdi>${escape(nameFor(index))}</bdi>${active ? `<span class="sr-only"> · ${roleName()}</span>` : ''}</button>`;
+      const moved = active && turnMotion ? ' is-new' : '';
+      return `<button type="button" role="radio" aria-checked="${active}" class="turn-segment role-chip ${active ? 'role-speaker' : 'role-listener'}${moved}"${active ? '' : ' data-action="turn"'}><bdi>${escape(nameFor(index))}</bdi>${active ? `<span class="sr-only"> · ${roleName()}</span>` : ''}</button>`;
     }).join('')}</div></div>`;
 }
 
@@ -1105,7 +1109,9 @@ const actions = {
   turn() {
     state.turn = 1 - state.turn;
     if (state.phase === 'card' && state.turn !== openerOf()) state.spoke = 1;
+    turnMotion = true;
     show();
+    turnMotion = false;
     app.querySelector('.turn-toggle [aria-checked="true"]')?.focus({ preventScroll: true });
     notify(`התור של ${nameFor(state.turn)}`);
   },

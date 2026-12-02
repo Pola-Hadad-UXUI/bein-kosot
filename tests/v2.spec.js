@@ -217,9 +217,10 @@ test.describe('gate and draw', () => {
     await drawSpread(page);
     await expect(page.locator('.draw-area h1')).toHaveText('בוחרים קלף אחד');
     await expect(page.locator('.draw-area > p')).toHaveText('הרמז אומר על מה הקלף, והתג אומר איך עונים עליו.');
-    const back = await page.locator('.back-design').first().boundingBox();
-    expect(Math.round(back.width)).toBe(220);
-    expect(Math.round(back.height)).toBe(310);
+    // The layout size: since V2.1 (D9) the backs lie at ±2.5°, which widens their screen box.
+    const back = await page.locator('.back-design').first().evaluate(element => ({ width: element.offsetWidth, height: element.offsetHeight }));
+    expect(back.width).toBe(220);
+    expect(back.height).toBe(310);
     await expect(page.locator('button[data-action="next-act"]')).toHaveCount(0);
     await page.locator('button[data-action="reveal"]').first().tap();
     await page.waitForTimeout(REVEAL_SETTLE);
