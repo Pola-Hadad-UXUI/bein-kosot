@@ -1379,3 +1379,7 @@ body[data-screen="onboard"] #app, body[data-screen="summary"] #app { background:
   .widget input[type="range"]::-moz-range-track { all: revert; }
   .widget input[type="range"]::-moz-range-thumb { all: revert; }
 }
+
+/* Content round: the depth act's safety line is a quiet footnote, in the gate and in the dialog. */
+.safety-note { margin: 0; color: var(--color-ink-muted); font: var(--type-small); }
+.dialog-content > p.safety-note { margin-top: var(--space-16, 16px); font: var(--type-small); }

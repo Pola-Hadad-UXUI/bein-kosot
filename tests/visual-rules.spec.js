@@ -6,7 +6,7 @@ const { KEY, tapAction, drawSpread } = require('./helpers');
 const CARDS = [
   ['spectrum', 0, 'c1_s1'],
   ['question', 0, 'c1_1'],
-  ['guess', 0, 'c1_2'],
+  ['mirror', 0, 'c1_2'],
   ['wordpick', 0, 'c1_4'],
   ['imagery', 1, 'c2_img1'],
   ['relief', 3, 'c4_b1', { depth: 'full' }],
@@ -306,10 +306,10 @@ test.describe('brief 1.1', () => {
     }
   });
 
-  test('answer tiles: an equal grid of 3 for words and guesses, 2 for images', async ({ page }) => {
+  test('answer tiles: an equal grid of 3 for words, 2 for images', async ({ page }) => {
     await page.goto('/');
     const columns = () => page.locator('.widget-options').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
-    for (const [card, expected] of [[CARDS[2], 3], [CARDS[3], 3], [CARDS[4], 2]]) {
+    for (const [card, expected] of [[CARDS[3], 3], [CARDS[4], 2]]) {
       await seedCard(page, card);
       expect(await columns(), card[0]).toBe(expected);
       const tile = page.locator('.widget-options [data-action="pick"]').first();

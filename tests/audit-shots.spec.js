@@ -76,7 +76,7 @@ test('every screen', async ({ page }, info) => {
 // Each card type, seeded straight into an open card.
 const cards = [
   ['question', 0, 'c1_1'],
-  ['guess', 0, 'c1_2'],
+  ['mirror', 0, 'c1_2'],
   ['wordpick', 0, 'c1_4'],
   ['imagery', 1, 'c2_img1'],
   ['relief', 3, 'c4_b1', { depth: 'full' }],

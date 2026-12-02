@@ -209,7 +209,7 @@ test.describe('gate and draw', () => {
     else expect(art.y + art.height).toBeLessThanOrEqual(info.y + 1);
     expect(await page.locator('.chapter-art').evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgb(36, 33, 36)');
     await expect(page.locator('.chapter-info .eyebrow')).toHaveText('מערכה 1 מתוך 5');
-    await expect(page.locator('.chapter-card .tag')).toHaveText(['3 קלפים במערכה', 'שאלות קלות', 'שיחה · בחירה · ניחוש']);
+    await expect(page.locator('.chapter-card .tag')).toHaveText(['3 קלפים במערכה', 'שאלות קלות', 'שיחה · סקאלה · בחירה']);
     expect(await primaries(page, '#app')).toEqual(['לבחירת קלף']);
     const more = page.locator('.chapter-more');
     await expect(more).not.toHaveAttribute('open', '');

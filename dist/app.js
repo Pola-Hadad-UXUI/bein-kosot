@@ -334,7 +334,7 @@ function addressExample() {
 function renderOnboard() {
   const agreements = [
     ['בלי לתקן ובלי לייעץ', t('כשאחת מדברת, השנייה מקשיבה.', 'כשאחד מדבר, השני מקשיב.', 'בכל תור יש מקום לדבר ומקום להקשיב.')],
-    ['יש מקום לכל תשובה', 'גם למילה אחת, לשתיקה או לשינוי דעה.'],
+    ['יש מקום לכל תשובה', t('גם ״עוד לא יודעת״ היא תשובה שלמה.', 'גם ״עוד לא יודע״ היא תשובה שלמה.', 'גם ״עוד אין לי תשובה״ היא תשובה שלמה.')],
     ['מותר לדלג בלי להסביר', 'אפשר לבחור קלף אחר, לעצור או לסיים בכל שלב.'],
   ];
   let content;
@@ -491,12 +491,15 @@ function stageMarkup(chapter, card) {
 }
 
 // The chapter card's sentence and tags, per act (docs/COPY-V2.md). Written in the first person plural, so one wording fits every address.
+// Said wherever the depth act opens: the game holds a conversation, not therapy.
+const safetyNote = 'המשחק הוא שיחה, לא טיפול. אם עלה משהו גדול, מותר לעצור כאן ולתת לו מקום גם אחר כך: לבד, יחד, או עם מישהו שיודע ללוות.';
+
 const gateCopy = [
-  ['נתחיל בקלילות, עם דברים קטנים שלא יצא לשאול עליהם לאחרונה.', 'שאלות קלות', 'שיחה · בחירה · ניחוש'],
-  ['נחזור בעדינות לימים שבהם כבר ידענו מה מדליק אותנו.', 'שאלות אישיות יותר', 'שיחה · דימוי · ניחוש'],
-  ['נניח בצד את התוכניות לחמש שנים ונדבר על קצב, סקרנות ודמיון.', 'שאלות קלות', 'שיחה · בחירה · ניחוש'],
+  ['נתחיל בקלילות, עם דברים קטנים שלא יצא לשאול עליהם לאחרונה.', 'שאלות קלות', 'שיחה · סקאלה · בחירה'],
+  ['נחזור בעדינות לימים שבהם כבר ידענו מה מדליק אותנו.', 'שאלות אישיות יותר', 'שיחה · דימוי · בחירה'],
+  ['נניח בצד את התוכניות לחמש שנים ונדבר על מה מושך, מה מכבה ומה עוד מותר לא לדעת.', 'שאלות אישיות יותר', 'שיחה · סקאלה · בחירה'],
   ['ניגע ברכות במשקל שקט מהעבר, עם סקאלות תחושה ורגעי אוויר.', 'שאלות אישיות יותר', 'עומק · סקאלה · רגעי אוויר'],
-  ['נאסוף בנחת את מה שהיה טוב הערב, בלי התחייבויות גדולות.', 'שאלות קלות', 'שיחה · בחירה'],
+  ['נאסוף מה משך אותנו הערב ונבחר ניסוי קטן אחד, בלי התחייבויות גדולות.', 'שאלות קלות', 'שיחה · בחירה'],
 ];
 
 function chapterTags(chapter) {
@@ -518,7 +521,8 @@ function chapterIntro(chapter) {
         ? button('להמשיך בשאלות רכות', 'depth-soft', 'secondary') + button('לבחירת קלף', 'draw', 'primary')
         : button('לבדוק אם מתאים להעמיק', 'depth-ask', 'secondary') + button('להמשיך בשאלות רכות', 'depth-soft', 'primary', 'aria-describedby="soft-note"')}</div>
       ${depthApproved ? '' : '<p class="action-note" id="soft-note">נשארים במערכה, בניסוח עדין יותר.</p>'}
-      ${button('למערכה הבאה', 'depth-pass', 'quiet-link depth-pass')}</div>` :
+      ${button('למערכה הבאה', 'depth-pass', 'quiet-link depth-pass')}
+      <p class="action-note safety-note">${safetyNote}</p></div>` :
     `<div class="actions">${button('לבחירת קלף', 'draw', 'primary')}</div>`;
   return `<article class="chapter-card">
     <div class="chapter-info">
@@ -839,7 +843,8 @@ function renderDialog() {
       <fieldset class="agreement-list depth-choice"><legend class="sr-only">הבחירה של כל צד</legend>
       ${depthChoiceFields(depthChoices, 'data-depth-choice', 'מתאים לי להעמיק')}</fieldset>
       <div class="dialog-actions depth-actions">${button('לפתוח קלפי עומק', 'depth-full', 'primary', depthChoices.every(Boolean) ? '' : 'disabled')}${button('להמשיך בשאלות רכות', 'depth-soft', 'secondary')}</div>
-      <div class="dialog-more">${button('למערכה הבאה', 'depth-pass', 'quiet-link')}</div>`;
+      <div class="dialog-more">${button('למערכה הבאה', 'depth-pass', 'quiet-link')}</div>
+      <p class="action-note safety-note">${safetyNote}</p>`;
   } else if (dialogType === 'mobile-hint') {
     title = 'קצה חוט';
     const card = cardAt();
