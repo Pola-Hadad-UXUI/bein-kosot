@@ -424,8 +424,9 @@ function drawerMarkup() {
       const started = chapter.cards.some(card => state.seen.includes(card.id));
       const status = here ? 'active' : state.completed.includes(chapter.id) ? 'done' : started ? 'started' : 'upcoming';
       const note = { active: 'כאן עכשיו', done: 'הסתיימה', started: 'התחלנו', upcoming: '' }[status];
+      const noteMarkup = status === 'active' ? `<span class="tag here-tag">${note}</span>` : note ? `<small>${note}</small>` : '';
       const contents = `<span class="chapter-num" aria-hidden="true">${systemIcon(index)}</span>
-        <span class="chapter-meta"><strong>${cardText(chapter.title)}</strong>${note ? `<small>${note}</small>` : ''}</span>`;
+        <span class="chapter-meta"><strong>${cardText(chapter.title)}</strong>${noteMarkup}</span>`;
       return here && !summary ? `<li class="chapter-item" data-status="active" aria-current="step">${contents}</li>` :
         `<li>${button(contents, 'jump-ask', 'chapter-item chapter-link', `data-status="${status}" data-index="${index}"${here ? ' aria-current="step"' : ''}`)}</li>`;
     }).join('')}</ol></section>
@@ -643,7 +644,7 @@ function inlineDepthMarkup(chapter) {
   if (chapter.isDeep || depthAct < 0 || chapters[depthAct].cards.every(card => state.seen.includes(card.id))) return '';
   const agreed = inlineDepthChoices.every(Boolean);
   return `<section class="inline-depth${agreed ? ' is-agreed' : ''}" aria-labelledby="inline-depth-title">
-    <h2 id="inline-depth-title">להעמיק יחד?</h2>
+    <h2 id="inline-depth-title">${icon('pair')}<span>להעמיק יחד?</span></h2>
     <details class="consent-more"><summary>מה זה אומר?</summary>
       <p>שכבת העומק היא מערכה נפרדת, עם שאלות אישיות יותר. עוברים אליה רק אם שני הצדדים מסמנים, ואפשר לחזור לכאן מהתפריט.</p></details>
     <fieldset class="inline-depth-choices"><legend class="sr-only">הסכמה נפרדת להעמקה</legend>

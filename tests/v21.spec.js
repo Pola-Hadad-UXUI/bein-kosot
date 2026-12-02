@@ -319,6 +319,8 @@ test.describe('D · the critic\'s improvements', () => {
       const line = (parseFloat(style.borderTopWidth) >= 1.5 && style.borderTopColor === 'rgb(36, 33, 36)')
         || /rgb\(36, 33, 36\) 0px 0px 0px 1\.5px inset/.test(style.boxShadow);
       const bold = [element, ...element.querySelectorAll('*')].some(node => Number(getComputedStyle(node).fontWeight) >= 700);
+      // V2.2 (A3): a mark without text (the current act in the header step) cannot be bold; it still needs the ink line.
+      if (!element.textContent.trim()) return !line;
       return !(line && bold);
     }).map(element => element.className || element.tagName));
 

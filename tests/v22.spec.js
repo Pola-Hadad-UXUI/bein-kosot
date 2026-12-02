@@ -325,3 +325,155 @@ test.describe('A1·5 · the summary on the table, and switches by the spec', () 
     expect(await look()).toEqual({ track: ACCENT, line: `1.5px ${INK}`, knob: INK });
   });
 });
+
+const overlap = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+test.describe('A2 · QA findings', () => {
+  for (const size of [{ width: 768, height: 1024 }, { width: 1024, height: 768 }]) {
+    test(`A2·1 · a notice never covers the card, even a tall one · ${size.width}×${size.height}`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'ipad-landscape', 'each size sets its own viewport');
+      await page.setViewportSize(size);
+      await seedCard(page, { current: 'c1_s1', seen: ['c1_s1'] });
+      await page.locator('#spectrum').fill('80');
+      await page.locator('[data-inline-depth-choice="0"]').tap();
+      await page.locator('[data-inline-depth-choice="1"]').tap();
+      const notice = page.locator('#announcement');
+      await expect(notice).toHaveText('שני הצדדים מסכימים. אפשר לעבור לשכבת העומק.');
+      await expect(notice).toHaveClass(/shown/);
+      const box = await notice.boundingBox();
+      const card = await page.locator('.open-card').boundingBox();
+      expect(box.y + box.height, 'above the card').toBeLessThanOrEqual(card.y);
+      expect(overlap(box, card)).toBe(false);
+      expect(overlap(box, await page.locator('.stage-actions').boundingBox())).toBe(false);
+    });
+  }
+
+  test('A2·1 · with the menu open, a notice sits beside the drawer, not over it', async ({ page }, info) => {
+    test.skip(info.project.name !== 'ipad-landscape', 'each size sets its own viewport');
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await seedCard(page);
+    await tapAction(page, 'rail');
+    await page.locator('#game-rail .segment').nth(1).tap();
+    const notice = page.locator('#announcement');
+    await expect(notice).toHaveText('לשון הפנייה עודכנה.');
+    expect(overlap(await notice.boundingBox(), await page.locator('#game-rail').boundingBox())).toBe(false);
+  });
+
+  for (const id of ['c1_s1', 'c1_4']) {
+    test(`A2·2 · at 768×1024 a tall card (${id}) keeps its foot visible: "לקלף הבא" never covers it`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'ipad-landscape', 'each size sets its own viewport');
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await seedCard(page, { current: id, seen: [id] });
+      if (id === 'c1_s1') await page.locator('#spectrum').fill('80');
+      else await page.locator('.widget-options [data-action="pick"]').first().tap();
+      await page.locator('[data-inline-depth-choice="0"]').tap();
+      await page.locator('[data-inline-depth-choice="1"]').tap();
+      const row = await page.locator('.stage-actions').boundingBox();
+      const sheet = await page.locator('.table-aids').boundingBox();
+      for (const action of ['note', 'skip']) {
+        const control = page.locator(`.card-actions [data-action="${action}"]`);
+        await expect(control, action).toBeInViewport({ ratio: 1 });
+        const box = await control.boundingBox();
+        expect(overlap(box, row), `${action} under the row`).toBe(false);
+        expect(box.y + box.height, `${action} above the sheet`).toBeLessThanOrEqual(sheet.y);
+      }
+      await expect(page.locator('button[data-action="complete"]')).toBeInViewport({ ratio: 1 });
+      // The stage itself does not scroll; only the card's middle does.
+      expect(await page.locator('.stage').evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+      // The answer is in view inside the card.
+      await expect(page.locator('.card-content .widget-response p').first()).toBeInViewport();
+      // A tap still works on the foot.
+      await page.locator('.card-actions [data-action="note"]').tap();
+      await expect(page.locator('#app-dialog h2')).toHaveText('מה כדאי לשמור מהשיחה?');
+    });
+  }
+
+  test('A2·3 · with the menu open the step in the header is dimmed like the rest of it, not a light pill', async ({ page }) => {
+    await seedCard(page);
+    await tapAction(page, 'rail');
+    const step = page.locator('#site-header .act-progress');
+    await expect(step).toHaveAttribute('aria-expanded', 'true');
+    expect(await step.evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    expect(await page.locator('#site-header .header-menu').evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    // The scrim covers the whole header.
+    const scrim = await page.locator('.rail-scrim').boundingBox();
+    expect(scrim.y).toBe(0);
+  });
+
+  test('A2·4 · the scale shows a focus ring from the keyboard only, never after a touch', async ({ page }) => {
+    await seedCard(page, { current: 'c1_s1', seen: ['c1_s1'] });
+    const range = page.locator('#spectrum');
+    // A tap on "זה המקום שלי כרגע" moves focus to the scale in code; after a touch that draws no ring.
+    await page.locator('[data-action="range-confirm"]').tap();
+    await expect(range).toBeFocused();
+    expect(await range.evaluate(element => getComputedStyle(element).outlineStyle)).toBe('none');
+    // A touch on the track itself draws none either.
+    const box = await range.boundingBox();
+    await page.touchscreen.tap(box.x + box.width * 0.8, box.y + box.height / 2);
+    expect(await range.evaluate(element => getComputedStyle(element).outlineStyle)).toBe('none');
+    // From the keyboard the ring is there.
+    await seedCard(page, { current: 'c1_s1', seen: ['c1_s1'] });
+    await page.locator('.card-title').focus();
+    // WebKit moves through every control with Option+Tab, as Safari does.
+    await page.keyboard.press('Alt+Tab');
+    await expect(range).toBeFocused();
+    expect(await range.evaluate(element => getComputedStyle(element).outlineStyle)).toBe('solid');
+    // No rule outside :focus-visible draws a ring on the scale.
+    const rules = await page.evaluate(() => [...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+      .flatMap(rule => rule.cssRules ? [...rule.cssRules] : [rule])
+      .filter(rule => rule.selectorText && /range|spectrum/.test(rule.selectorText) && /:focus(?!-visible)/.test(rule.selectorText.replace(/:focus:not\(:focus-visible\)/g, '')))
+      .map(rule => rule.selectorText));
+    expect(rules).toEqual([]);
+  });
+});
+
+test.describe('A3 · Figma alignment', () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  test('the header step: finished acts in ink, the current one accent with an ink line', async ({ page }) => {
+    await seedCard(page, { act: 2, current: 'c3_1', seen: ['c3_1'], completed: ['ch1', 'ch2'] });
+    const segments = page.locator('#site-header .act-segment');
+    expect(await segments.evaluateAll(items => items.map(item => getComputedStyle(item).backgroundColor)))
+      .toEqual([INK, INK, ACCENT, 'rgba(36, 33, 36, 0.12)', 'rgba(36, 33, 36, 0.12)']);
+    expect(await segments.nth(2).evaluate(element => getComputedStyle(element).boxShadow)).toContain('1.5px inset');
+  });
+
+  test('the scale is ink up to the thumb, and the confirm reads "✓ זה המקום שלי כרגע"', async ({ page }) => {
+    await seedCard(page, { current: 'c1_s1', seen: ['c1_s1'] });
+    const confirm = page.locator('[data-action="range-confirm"]');
+    await expect(confirm).toHaveText('זה המקום שלי כרגע');
+    expect(await confirm.evaluate(element => getComputedStyle(element, '::before').content)).toBe('""');
+    const range = page.locator('#spectrum');
+    expect(await range.evaluate(element => element.style.getPropertyValue('--fill'))).toBe('50%');
+    await range.fill('80');
+    expect(await range.evaluate(element => element.style.getPropertyValue('--fill'))).toBe('80%');
+    const track = await page.evaluate(() => [...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+      .find(rule => rule.selectorText?.includes('::-webkit-slider-runnable-track'))?.style.background);
+    expect(track).toContain('var(--fill');
+  });
+
+  test('the panel: "קצה חוט" Bold 20, a symbol in the consent title, the turn toggle a full pill', async ({ page }) => {
+    await seedCard(page);
+    expect(await style(page.locator('.hint-panel .aids-title'), 'fontSize', 'fontWeight', 'color')).toEqual({ fontSize: '20px', fontWeight: '700', color: INK });
+    await expect(page.locator('#inline-depth-title svg')).toHaveCount(1);
+    await expect(page.locator('#inline-depth-title')).toHaveText('להעמיק יחד?');
+    expect(await page.locator('.turn-toggle').evaluate(element => getComputedStyle(element).borderTopLeftRadius)).toBe('999px');
+  });
+
+  test('the menu: the current act a white row with a "כאן עכשיו" tag, the X in a filled circle', async ({ page }) => {
+    await seedCard(page, { act: 1, current: 'c2_img1', seen: ['c2_img1'], completed: ['ch1'] });
+    await tapAction(page, 'rail');
+    const current = page.locator('#game-rail .chapter-item[aria-current="step"]');
+    expect(await style(current, 'backgroundColor')).toEqual({ backgroundColor: PAPER });
+    await expect(current.locator('.here-tag')).toHaveText('כאן עכשיו');
+    expect(await current.locator('strong').evaluate(element => getComputedStyle(element).fontWeight)).toBe('700');
+    const close = page.locator('#game-rail .close-x');
+    expect(await style(close, 'backgroundColor', 'borderTopLeftRadius')).toEqual({ backgroundColor: PAPER, borderTopLeftRadius: '50%' });
+  });
+
+  test('the draw heading is title size', async ({ page }) => {
+    await seed(page, {});
+    await drawSpread(page);
+    expect(await style(page.locator('.draw-area h1'), 'fontSize', 'fontWeight')).toEqual({ fontSize: '20px', fontWeight: '700' });
+  });
+});

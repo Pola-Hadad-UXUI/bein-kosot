@@ -143,13 +143,16 @@ a { color: inherit; }
 .announcement {
   position: fixed;
   z-index: 55;
-  /* Just under the header, so a notice never covers the action under the card. */
-  inset-block-start: calc(var(--header-height) + var(--space-12));
-  inset-inline: 18px;
+  /* In the header band: a notice never covers the card, its head or the action under it. */
+  inset-block-start: calc((var(--header-height) - 44px) / 2);
+  inset-inline: 16px;
+  display: flex;
+  align-items: center;
   inline-size: max-content;
-  max-inline-size: min(440px, calc(100% - 36px));
+  min-block-size: 44px;
+  max-inline-size: min(560px, calc(100% - 32px));
   margin-inline: auto;
-  padding: var(--space-12) var(--space-16);
+  padding: var(--space-8) var(--space-16);
   border-radius: var(--radius-input);
   background: var(--color-ink);
   color: var(--color-ground);
@@ -160,6 +163,8 @@ a { color: inherit; }
   transition: opacity .2s ease, transform .2s ease;
 }
 .announcement.shown { opacity: 1; transform: translateY(0); }
+/* With the menu open, the notice centers over what is left of the header, beside the drawer. */
+body:has(.game-rail[data-open="true"]) .announcement { inset-inline-end: calc(min(360px, 100% - 48px) + 16px); }
 
 /* ── Header: mark and name at the start, the step in the middle, pause and menu at the end. ── */
 .site-header {
@@ -190,9 +195,10 @@ a { color: inherit; }
 }
 .act-label { font: var(--type-label); white-space: nowrap; }
 .act-segments { display: flex; gap: var(--space-4); }
-.act-segment { inline-size: 28px; block-size: 4px; border-radius: 2px; background: var(--color-rule); }
-.act-segment[data-status="done"] { background: var(--color-ink-muted); }
-.act-segment[data-status="current"] { background: var(--color-ink); }
+/* The step (Figma): finished acts in ink, the current one accent with an ink line, the rest a light rule. */
+.act-segment { inline-size: 28px; block-size: 8px; border-radius: 4px; background: var(--color-rule); }
+.act-segment[data-status="done"] { background: var(--color-ink); }
+.act-segment[data-status="current"] { background: var(--color-accent); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
 .header-tools { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: var(--space-4); }
 .header-button {
   display: inline-flex;
@@ -207,7 +213,7 @@ a { color: inherit; }
   color: var(--color-ink);
   font: var(--type-label);
 }
-.header-button[aria-expanded="true"], .act-progress[aria-expanded="true"] { background: var(--color-wash); }
+/* No "open" wash on the step or the menu button: under the menu's scrim WebKit drew it as a light pill over the dimmed header. */
 @media (hover: hover) {
   .header-button:hover, .act-progress:hover { background: var(--color-wash); }
 }
@@ -584,14 +590,16 @@ body[data-screen="onboard"] #app, body[data-screen="summary"] #app { background:
   background: var(--color-panel);
   box-shadow: var(--shadow-panel);
 }
-.aids-label, .aids-title { color: var(--color-ink-muted); font: var(--type-label); }
+.aids-label { color: var(--color-ink-muted); font: var(--type-label); }
+.aids-title { color: var(--color-ink); font: var(--type-title); }
 .turn-block { display: grid; gap: var(--space-8); }
 .turn-toggle {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
   padding: var(--space-4);
-  border-radius: var(--radius-button);
+  /* A full pill, as in Figma. */
+  border-radius: 999px;
   background: var(--color-wash);
 }
 .turn-segment {
@@ -603,7 +611,7 @@ body[data-screen="onboard"] #app, body[data-screen="summary"] #app { background:
   min-block-size: 48px;
   padding: var(--space-8);
   border: 1.5px solid transparent;
-  border-radius: 9px;
+  border-radius: 999px;
   background: transparent;
   /* 7:1 on the toggle track; the active name differs by its frame, weight and mark, not by color alone. */
   color: var(--color-ink-soft);
@@ -704,7 +712,7 @@ body[data-screen="onboard"] #app, body[data-screen="summary"] #app { background:
   35% { transform: scale(1.015); }
   100% { box-shadow: 0 0 0 14px rgb(36 33 36 / 0); transform: scale(1); }
 }
-.inline-depth h2 { font: var(--type-title); font-size: 18px; }
+.inline-depth h2 { display: flex; align-items: center; gap: var(--space-8); font: var(--type-title); font-size: 18px; }
 .consent-more > summary { min-block-size: 44px; color: var(--color-ink-muted); font-weight: 500; }
 .consent-more p { padding-block-end: var(--space-8); color: var(--color-ink-muted); font: var(--type-small); }
 /* Both switches on one line: one per partner, side by side. */
@@ -897,8 +905,16 @@ body[data-screen="onboard"] #app, body[data-screen="summary"] #app { background:
   cursor: pointer;
 }
 /* The track is the only cue for the scale's range, so it needs 3:1 against the card. */
-.widget input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--color-ink-muted); }
-.widget input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--color-ink-muted); }
+/* The track is ink up to the thumb (--fill, set from the value) and a 3:1 rule after it. */
+.widget input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-ink) 0 var(--fill, 50%), var(--color-rule-input) var(--fill, 50%) 100%);
+}
+.widget input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--color-rule-input); }
+.widget input[type="range"]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--color-ink); }
+/* A ring only from the keyboard: a touch on the scale never draws one. */
+.widget input[type="range"]:focus:not(:focus-visible) { outline: none; }
 .widget input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
@@ -1091,7 +1107,9 @@ body[data-screen="onboard"] #app, body[data-screen="summary"] #app { background:
   text-align: start;
   font: var(--type-body);
 }
-.chapter-item[aria-current] { background: var(--color-accent); box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+/* The current act (Figma): a white row with a "כאן עכשיו" tag. */
+.chapter-item[aria-current] { background: var(--color-card); box-shadow: 0 1px 3px rgb(36 33 36 / .12); }
+.chapter-item .here-tag { min-block-size: 28px; margin-block-start: var(--space-4); justify-self: start; background: var(--color-card-head); }
 .chapter-item[aria-current] .chapter-meta strong { font-weight: 700; }
 .chapter-item[data-status="done"] .chapter-meta strong { color: var(--color-ink-muted); }
 @media (hover: hover) { button.chapter-item:hover { background: var(--color-wash); } }
