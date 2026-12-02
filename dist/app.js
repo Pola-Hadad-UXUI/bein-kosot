@@ -308,6 +308,14 @@ function stepper() {
 }
 
 function addressChoices(context = 'onboarding') {
+  // In the menu the address is a segmented control of three; the same radios, so the change applies at once.
+  if (context === 'menu') {
+    return `<fieldset class="address-field"><legend class="sr-only">לשון הפנייה</legend><div class="segmented">
+      ${Object.entries(addressModes).map(([mode, label]) => `<label class="segment">
+        <input type="radio" name="address" value="${mode}" ${state.address === mode ? 'checked' : ''}><span>${label}</span>
+      </label>`).join('')}
+    </div></fieldset>`;
+  }
   const descriptive = { f: 'אתן', m: 'אתם', x: 'ניסוח ניטרלי' };
   return `<fieldset class="address-field"><legend${context === 'onboarding' ? '' : ' class="sr-only"'}>לשון הפנייה</legend><div class="choice-grid address-choices">
     ${Object.entries(addressModes).map(([mode, label]) => `<label class="choice">
@@ -408,7 +416,7 @@ function drawerMarkup() {
       const status = here ? 'active' : state.completed.includes(chapter.id) ? 'done' : started ? 'started' : 'upcoming';
       const note = { active: 'כאן עכשיו', done: 'הסתיימה', started: 'התחלנו', upcoming: '' }[status];
       const contents = `<span class="chapter-num" aria-hidden="true">${systemIcon(index)}</span>
-        <span class="chapter-meta"><strong>${cardText(chapter.shortTitle || chapter.title)}</strong>${note ? `<small>${note}</small>` : ''}</span>`;
+        <span class="chapter-meta"><strong>${cardText(chapter.title)}</strong>${note ? `<small>${note}</small>` : ''}</span>`;
       return here && !summary ? `<li class="chapter-item" data-status="active" aria-current="step">${contents}</li>` :
         `<li>${button(contents, 'jump-ask', 'chapter-item chapter-link', `data-status="${status}" data-index="${index}"${here ? ' aria-current="step"' : ''}`)}</li>`;
     }).join('')}</ol></section>
@@ -1239,7 +1247,13 @@ document.addEventListener('change', event => {
       // One pulse, on the moment both agree; not again on later redraws.
       void frame.offsetWidth;
       frame.classList.add('is-pulsing');
-      frame.addEventListener('animationend', () => frame.classList.remove('is-pulsing'), { once: true });
+      // The way-on button animates inside the frame too; only the frame's own pulse ends the pulse.
+      const done = event => {
+        if (event.target !== frame) return;
+        frame.classList.remove('is-pulsing');
+        frame.removeEventListener('animationend', done);
+      };
+      frame.addEventListener('animationend', done);
     }
     app.querySelector('#inline-depth-status').textContent = inlineDepthStatus();
     if (!confirm.disabled) {

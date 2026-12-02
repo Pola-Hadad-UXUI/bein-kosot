@@ -411,4 +411,24 @@ test.describe('D · the critic\'s improvements', () => {
     await go.tap();
     expect((await saved(page)).act).toBe(3);
   });
+
+  test('D8 · the menu: full act names, and the address as a segmented control that applies at once', async ({ page }) => {
+    await seedCard(page);
+    await tapAction(page, 'rail');
+    const drawer = page.locator('#game-rail');
+    const names = await page.evaluate(() => window.GAME_DECK.chapters.map(chapter => window.GAME_TEXT(chapter.title, 'f')));
+    await expect(drawer.locator('.chapter-meta strong')).toHaveText(names);
+    const segments = drawer.locator('.segmented .segment');
+    await expect(segments).toHaveText(['נקבה', 'זכר', 'מעורב']);
+    const ys = await segments.evaluateAll(items => items.map(item => Math.round(item.getBoundingClientRect().y)));
+    expect(new Set(ys).size).toBe(1);
+    const active = drawer.locator('.segment:has(input:checked)');
+    await expect(active).toHaveText('נקבה');
+    await expect(active).toHaveCSS('font-weight', '700');
+    await segments.nth(1).tap();
+    expect((await saved(page)).address).toBe('m');
+    await expect(page.locator('#announcement')).toHaveText('לשון הפנייה עודכנה.');
+    await expect(page.locator('#game-rail')).toBeVisible();
+    await expect(page.locator('#game-rail .segment:has(input:checked)')).toHaveText('זכר');
+  });
 });
