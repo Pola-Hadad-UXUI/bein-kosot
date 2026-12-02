@@ -277,4 +277,28 @@ test.describe('D · the critic\'s improvements', () => {
     expect(panel.radius).toBe('20px');
     expect(panel.shadow.split('rgba').length).toBeGreaterThanOrEqual(3);
   });
+
+  test('D3 · the chapter card is one container, radius 20 with a shadow, and rises in over 280–400ms', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    // Arriving at the act from the last opening step.
+    await onboard(page);
+    const card = page.locator('.chapter-card');
+    const look = await card.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { radius: style.borderTopLeftRadius, shadow: style.boxShadow, fill: style.backgroundColor, name: style.animationName, duration: parseFloat(style.animationDuration) };
+    });
+    expect(look.radius).toBe('20px');
+    expect(look.shadow).not.toBe('none');
+    expect(look.fill).toBe('rgb(255, 253, 248)');
+    expect(look.name).toBe('chapter-in');
+    expect(look.duration).toBeGreaterThanOrEqual(0.28);
+    expect(look.duration).toBeLessThanOrEqual(0.4);
+    await expect(card.locator('.chapter-info')).toHaveCount(1);
+    await expect(card.locator('.chapter-art')).toHaveCount(1);
+    expect(await card.locator('.chapter-art').evaluate(element => getComputedStyle(element).boxShadow)).toBe('none');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seed(page, { screen: 'onboard', step: 3 });
+    await page.locator('#setup-form button[type=submit]').tap();
+    expect(await page.locator('.chapter-card').evaluate(element => parseFloat(getComputedStyle(element).animationDuration))).toBeLessThan(0.01);
+  });
 });

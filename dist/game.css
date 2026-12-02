@@ -760,12 +760,17 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 
 /* ── Gate: a chapter card. What waits at the start side, a dark art tile at the end side. ── */
 .chapter-card {
+  /* One object on the table: a single card with the act's art tile inside it. */
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(24px, 5vw, 64px);
+  gap: clamp(24px, 4vw, 48px);
   inline-size: min(980px, 100%);
   margin-inline: auto;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
 }
 .chapter-info { display: grid; justify-items: start; gap: var(--space-16); min-inline-size: 0; }
 .chapter-info h1 { font: var(--type-display); text-wrap: balance; }
@@ -778,12 +783,16 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   display: grid;
   place-items: center;
   inline-size: 100%;
-  max-block-size: min(520px, calc(100dvh - var(--header-height) - 64px));
+  max-block-size: min(480px, calc(100dvh - var(--header-height) - 140px));
   aspect-ratio: 4 / 5;
-  border-radius: var(--radius-card);
+  border-radius: 14px;
   background: var(--color-night);
-  box-shadow: var(--shadow-card);
 }
+/* Entering an act: the chapter card rises in, once per arrival. */
+@media (prefers-reduced-motion: no-preference) {
+  .chapter-card.is-entering { animation: chapter-in 320ms cubic-bezier(.2, .7, .3, 1) both; }
+}
+@keyframes chapter-in { from { opacity: 0; transform: translateY(18px) scale(.985); } }
 .chapter-art img { inline-size: 56%; block-size: auto; aspect-ratio: 1; object-fit: contain; }
 
 /* Checkpoint and the breather: a short centered composition. */

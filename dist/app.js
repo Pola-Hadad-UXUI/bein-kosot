@@ -240,8 +240,12 @@ function show(position = 'keep') {
   if (position === 'top') {
     window.scrollTo(0, 0);
     (app.querySelector('[data-focus]') || app).focus({ preventScroll: true });
+    // Arrival motion plays on a new screen only, not on every redraw of the same one.
+    app.querySelector(enteringSelector)?.classList.add('is-entering');
   }
 }
+
+const enteringSelector = '.chapter-card';
 
 // Small line icons for quiet actions. Decorative: every button also has a text label.
 const icons = {
