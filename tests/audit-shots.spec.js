@@ -53,6 +53,8 @@ test('every screen', async ({ page }, info) => {
   await page.waitForTimeout(250);
   await shot('07b-dialog-jump');
   await page.keyboard.press('Escape');
+  // A dialog closes the menu (V2.1, one layer at a time).
+  await tapAction(page, 'rail');
   await tapAction(page, 'finish-ask');
   await page.waitForTimeout(300);
   await shot('08-finish-sheet');
