@@ -385,4 +385,30 @@ test.describe('D · the critic\'s improvements', () => {
     await expect(page.locator('.launch-start')).toHaveText('להתחיל יחד');
     expect(await page.locator('.launch-start').evaluate(element => getComputedStyle(element, '::after').webkitMaskImage)).toContain('svg');
   });
+
+  test('D6 · consent: both switches on one line; when both agree the frame turns ink, pulses once, and the way on appears, still as its own tap', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await seedCard(page);
+    const rows = await page.locator('.inline-depth .agreement').evaluateAll(labels => labels.map(label => label.getBoundingClientRect().y));
+    expect(rows).toHaveLength(2);
+    expect(Math.abs(rows[0] - rows[1])).toBeLessThan(2);
+    const frame = page.locator('.inline-depth');
+    const go = page.locator('button[data-action="inline-depth-full"]');
+    await page.locator('[data-inline-depth-choice="0"]').tap();
+    await expect(frame).not.toHaveClass(/is-agreed/);
+    await expect(go).toBeHidden();
+    await page.locator('[data-inline-depth-choice="1"]').tap();
+    await expect(frame).toHaveClass(/is-agreed/);
+    expect(await frame.evaluate(element => getComputedStyle(element).animationName)).toBe('consent-pulse');
+    await expect(frame).toHaveCSS('border-top-color', 'rgb(36, 33, 36)');
+    await expect(go).toBeVisible();
+    // The pulse plays once; a redraw (passing the turn) keeps the ink frame but does not pulse again.
+    await expect(frame).not.toHaveClass(/is-pulsing/, { timeout: 2000 });
+    await tapAction(page, 'turn');
+    await expect(page.locator('.inline-depth')).toHaveClass(/is-agreed/);
+    expect(await page.locator('.inline-depth').evaluate(element => getComputedStyle(element).animationName)).toBe('none');
+    expect((await saved(page)).act).toBe(0);
+    await go.tap();
+    expect((await saved(page)).act).toBe(3);
+  });
 });

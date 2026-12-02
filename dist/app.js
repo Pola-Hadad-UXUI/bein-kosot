@@ -609,7 +609,7 @@ function inlineDepthStatus() {
 function inlineDepthMarkup(chapter) {
   if (chapter.isDeep || depthAct < 0 || chapters[depthAct].cards.every(card => state.seen.includes(card.id))) return '';
   const agreed = inlineDepthChoices.every(Boolean);
-  return `<section class="inline-depth" aria-labelledby="inline-depth-title">
+  return `<section class="inline-depth${agreed ? ' is-agreed' : ''}" aria-labelledby="inline-depth-title">
     <h2 id="inline-depth-title">להעמיק יחד?</h2>
     <details class="consent-more"><summary>מה זה אומר?</summary>
       <p>שכבת העומק היא מערכה נפרדת, עם שאלות אישיות יותר. עוברים אליה רק אם שני הצדדים מסמנים, ואפשר לחזור לכאן מהתפריט.</p></details>
@@ -1232,6 +1232,15 @@ document.addEventListener('change', event => {
     inlineDepthChoices[Number(field.dataset.inlineDepthChoice)] = field.checked;
     const confirm = app.querySelector('[data-action="inline-depth-full"]');
     confirm.disabled = !inlineDepthChoices.every(Boolean);
+    const frame = app.querySelector('.inline-depth');
+    frame.classList.toggle('is-agreed', !confirm.disabled);
+    frame.classList.remove('is-pulsing');
+    if (!confirm.disabled) {
+      // One pulse, on the moment both agree; not again on later redraws.
+      void frame.offsetWidth;
+      frame.classList.add('is-pulsing');
+      frame.addEventListener('animationend', () => frame.classList.remove('is-pulsing'), { once: true });
+    }
     app.querySelector('#inline-depth-status').textContent = inlineDepthStatus();
     if (!confirm.disabled) {
       confirm.scrollIntoView({ block: 'nearest' });
