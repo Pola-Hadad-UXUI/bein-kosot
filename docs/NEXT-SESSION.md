@@ -62,7 +62,7 @@
   2. `git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin main` (או שם הענף)
   3. `gh auth switch -h github.com -u Pola-Muze` כדי להחזיר את החשבון הפעיל.
 - **Figma:** רק דרך המחבר `mcp__ee0e02db-…`, החשבון האישי. לא דרך `plugin_design_figma`.
-- **ניקיון:** התיקיות `.claude/worktrees/agent-adf48da89cc7d00c0` ו־`.claude/worktrees/agent-a09733e073b587e97` ישנות, וכל מה שבהן כבר ב־`main`. אפשר להסיר אותן.
+- **ניקיון:** נעשה ב־2 בדצמבר. הענף `v2-light` נמחק מ־GitHub ומהמחשב, ושתי תיקיות ה־worktree הישנות הוסרו. כל מה שהיה בהם נמצא ב־`main`.
 
 ## 7. מה לא משתנה אף פעם
 
