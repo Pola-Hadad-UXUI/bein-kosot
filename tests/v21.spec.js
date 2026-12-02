@@ -183,3 +183,32 @@ test.describe('B · bugs', () => {
     expect(symbol.x + symbol.width).toBeLessThanOrEqual(head.x + head.width);
   });
 });
+
+test.describe('C · medium findings', () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  test('C1 · a chosen tile is accent with an ink line, bold and a check, never the ink fill', async ({ page }) => {
+    await seedCard(page, { current: 'c1_4', seen: ['c1_4'] });
+    const tile = page.locator('.widget-options [data-action="pick"]').first();
+    await tile.tap();
+    await expect(tile).toHaveAttribute('aria-pressed', 'true');
+    // Let the color transition end.
+    await expect(tile).toHaveCSS('background-color', 'rgb(225, 234, 179)');
+    const look = await tile.evaluate(element => {
+      const style = getComputedStyle(element);
+      return { fill: style.backgroundColor, line: style.boxShadow, weight: style.fontWeight, mark: getComputedStyle(element, '::before').content };
+    });
+    expect(look.fill).toBe('rgb(225, 234, 179)');
+    expect(look.fill).not.toBe('rgb(36, 33, 36)');
+    expect(look.line).toContain('rgb(36, 33, 36)');
+    expect(look.line).toContain('1.5px');
+    expect(look.weight).toBe('700');
+    expect(look.mark).toBe('""');
+  });
+
+  test('C2 · "מה זה אומר?" is a 44px touch target', async ({ page }) => {
+    await seedCard(page);
+    const box = await page.locator('.consent-more > summary').boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  });
+});

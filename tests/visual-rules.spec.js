@@ -318,7 +318,8 @@ test.describe('brief 1.1', () => {
       expect((await tile.boundingBox()).height, card[0]).toBeGreaterThanOrEqual(48);
       await tile.tap();
       await expect(tile, card[0]).toHaveAttribute('aria-pressed', 'true');
-      await expect(tile, card[0]).toHaveCSS('background-color', 'rgb(36, 33, 36)');
+      // V2.1: a selection is accent with an ink line, never the primary's ink fill.
+      await expect(tile, card[0]).toHaveCSS('background-color', 'rgb(225, 234, 179)');
       await expect(page.locator('.open-card #widget-feedback .widget-response p').first()).toBeVisible();
     }
   });
