@@ -4,8 +4,8 @@ const { expect } = require('@playwright/test');
 const KEY = 'bein-kosot-table-v3';
 // A tap guard ignores reveals for 350ms after a spread is drawn.
 const DRAW_SETTLE = 450;
-// The first "סיימתי לדבר" passes the turn; taps in the next 600ms are ignored.
-const PASS_SETTLE = 650;
+// "לקלף הבא" ignores taps for 600ms after a card is revealed, so the reveal's second tap cannot close it.
+const REVEAL_SETTLE = 650;
 
 const saved = page => page.evaluate(key => JSON.parse(localStorage.getItem(key))?.state, KEY);
 
@@ -13,7 +13,7 @@ async function tapAction(page, action, extra = '') {
   await page.locator(`button[data-action="${action}"]${extra}:visible`).first().tap();
 }
 
-async function onboard(page, { names = ['דנה', 'רוני'], pace = 5 } = {}) {
+async function onboard(page, { names = ['דנה', 'רוני'], pace = 3 } = {}) {
   await tapAction(page, 'open-game');
   await page.locator('[data-name-index="0"]').fill(names[0]);
   await page.locator('[data-name-index="1"]').fill(names[1]);
@@ -39,16 +39,15 @@ async function openCard(page, id) {
   return cardId;
 }
 
-// Both partners answer a card: the first press passes the turn on the same card, the second closes it.
+// One press of "לקלף הבא" closes the card, once the reveal guard has passed.
 async function finishCard(page) {
-  await tapAction(page, 'complete');
-  await page.waitForTimeout(PASS_SETTLE);
+  await page.waitForTimeout(REVEAL_SETTLE);
   await tapAction(page, 'complete');
   await page.waitForTimeout(DRAW_SETTLE);
 }
 
 async function jumpToAct(page, index) {
-  // The act map is a side rail in landscape and a toggle in portrait.
+  // The acts are listed in the menu drawer.
   const target = page.locator(`button[data-action="jump-ask"][data-index="${index}"]:visible`);
   if (!(await target.count())) await tapAction(page, 'rail');
   await tapAction(page, 'jump-ask', `[data-index="${index}"]`);
@@ -74,4 +73,4 @@ async function seed(page, value) {
   await page.reload();
 }
 
-module.exports = { KEY, PASS_SETTLE, saved, tapAction, onboard, drawSpread, openCard, finishCard, jumpToAct, giveConsent, doubleTap, seed };
+module.exports = { KEY, REVEAL_SETTLE, saved, tapAction, onboard, drawSpread, openCard, finishCard, jumpToAct, giveConsent, doubleTap, seed };

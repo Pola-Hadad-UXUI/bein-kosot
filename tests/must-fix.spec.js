@@ -1,7 +1,7 @@
 // Regression tests for the five must-fix items in docs/REVIEW-2026-11-30.md.
 const { test, expect } = require('@playwright/test');
 
-const { PASS_SETTLE, saved, tapAction, onboard, openCard, jumpToAct, giveConsent, doubleTap } = require('./helpers');
+const { REVEAL_SETTLE, saved, tapAction, onboard, openCard, jumpToAct, giveConsent, doubleTap } = require('./helpers');
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -25,7 +25,7 @@ test('1 · Heebo stays the font inside the Artifact skeleton', async ({ page }) 
   await expect.poll(font).toBe('Heebo 16px');
 });
 
-test('2 · "סיימתי לדבר" is on screen on the scale card', async ({ page }) => {
+test('2 · "לקלף הבא" is on screen on the scale card', async ({ page }) => {
   await onboard(page);
   await openCard(page, 'c1_s1');
   const box = await page.locator('button[data-action="complete"]:visible').boundingBox();
@@ -42,12 +42,11 @@ test('3 · a double tap on "לבחירת קלף" does not open a card', async ({
   expect(state.current ?? null).toBeNull();
 });
 
-test('3 · a double tap on "סיימתי לדבר" does not open the next card', async ({ page }) => {
+test('3 · a double tap on "לקלף הבא" does not open the next card', async ({ page }) => {
   await onboard(page);
   await openCard(page, 'c1_s1');
-  // The first press passes the turn; the press that closes the card is the one double-tapped here.
-  await tapAction(page, 'complete');
-  await page.waitForTimeout(PASS_SETTLE);
+  await page.waitForTimeout(REVEAL_SETTLE);
+  // The first tap closes the card; the second lands on the spread that replaces it and must open nothing.
   await doubleTap(page, page.locator('[data-action="complete"]:visible'));
   const state = await saved(page);
   expect(state.phase).toBe('draw');

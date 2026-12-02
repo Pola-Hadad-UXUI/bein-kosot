@@ -12,52 +12,71 @@ test('every screen', async ({ page }, info) => {
   await page.locator('[data-name-index="0"]').fill('דנה');
   await page.locator('[data-name-index="1"]').fill('רוני');
   await page.locator('#setup-form button[type=submit]').tap();
+  await page.locator('[data-agreement="0"]').check();
   await shot('02-agreement');
-  for (let i = 0; i < 3; i++) await page.locator(`[data-agreement="${i}"]`).check();
+  for (let i = 1; i < 3; i++) await page.locator(`[data-agreement="${i}"]`).check();
   await page.locator('#setup-form button[type=submit]').tap();
   await shot('02b-pace');
   await page.locator('#setup-form button[type=submit]').tap();
   await shot('03-gate');
+  await page.locator('.chapter-more summary').tap();
+  await shot('03b-gate-more');
   await drawSpread(page);
   await shot('04-draw');
   await page.locator('button[data-action="reveal"][data-id="c1_s1"]').tap();
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(400);
   await shot('05-card-spectrum');
   await tapAction(page, 'hint');
   await shot('05b-card-spectrum-hint-open');
   await page.locator('#spectrum').fill('80');
-  await tapAction(page, 'complete');
-  await page.waitForTimeout(700);
+  await tapAction(page, 'turn');
+  await page.waitForTimeout(300);
   await shot('05c-card-second-speaker');
   await tapAction(page, 'complete');
   await page.waitForTimeout(450);
   await page.locator('button[data-action="reveal"]:visible').first().tap();
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(400);
   await shot('06-card-2');
+  await page.locator('[data-inline-depth-choice="0"]').check();
+  await page.locator('[data-inline-depth-choice="1"]').check();
+  await shot('06a-card-consent');
   for (const [name, action] of [['06b-dialog-note', 'note'], ['06c-dialog-pause', 'pause']]) {
     await tapAction(page, action);
+    await page.waitForTimeout(250);
     await shot(name);
     await page.keyboard.press('Escape');
   }
   await tapAction(page, 'rail');
-  await tapAction(page, 'language');
-  await shot('06d-dialog-language');
-  // Closing the dialog returns to the map, which stays open.
+  await page.waitForTimeout(300);
+  await shot('07-menu');
+  await tapAction(page, 'jump-ask', '[data-index="2"]');
+  await page.waitForTimeout(250);
+  await shot('07b-dialog-jump');
   await page.keyboard.press('Escape');
-  await shot('07-map');
+  // A dialog closes the menu (V2.1, one layer at a time).
+  await tapAction(page, 'rail');
   await tapAction(page, 'finish-ask');
-  await shot('08-finish-dialog');
+  await page.waitForTimeout(300);
+  await shot('08-finish-sheet');
   await tapAction(page, 'finish');
   await page.waitForTimeout(200);
   await shot('09-summary');
+  await tapAction(page, 'rail');
   await tapAction(page, 'reset-ask');
+  await page.waitForTimeout(250);
   await shot('10-dialog-reset');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await tapAction(page, 'resume-game');
+  await shot('11-resumed');
+  await page.goBack();
+  await shot('12-launch-resume');
 });
 
 // Each card type, seeded straight into an open card.
 const cards = [
   ['question', 0, 'c1_1'],
-  ['guess', 0, 'c1_2'],
+  ['mirror', 0, 'c1_2'],
   ['wordpick', 0, 'c1_4'],
   ['imagery', 1, 'c2_img1'],
   ['relief', 3, 'c4_b1', { depth: 'full' }],

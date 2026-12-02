@@ -15,7 +15,7 @@ test.describe('opening', () => {
   });
 
   test('an empty opening save counts as a new game', async ({ page }) => {
-    await seed(page, JSON.stringify({ version: 1, state: { screen: 'onboard', step: 1, names: ['', ''], address: 'f', agreed: [false, false, false], pace: 5 } }));
+    await seed(page, JSON.stringify({ version: 1, state: { screen: 'onboard', step: 1, names: ['', ''], address: 'f', agreed: [false, false, false], pace: 3 } }));
     await expect(page.locator('.launch-start')).toHaveText('להתחיל יחד');
     await expect(page.locator('.launch-new')).toBeHidden();
   });

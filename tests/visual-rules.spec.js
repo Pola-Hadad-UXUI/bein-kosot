@@ -6,7 +6,7 @@ const { KEY, tapAction, drawSpread } = require('./helpers');
 const CARDS = [
   ['spectrum', 0, 'c1_s1'],
   ['question', 0, 'c1_1'],
-  ['guess', 0, 'c1_2'],
+  ['mirror', 0, 'c1_2'],
   ['wordpick', 0, 'c1_4'],
   ['imagery', 1, 'c2_img1'],
   ['relief', 3, 'c4_b1', { depth: 'full' }],
@@ -19,8 +19,8 @@ const SIZES = [
   { width: 820, height: 1180 },
   { width: 1366, height: 1024 },
 ];
-// The primary action's color, `color/action`.
-const ACTION = 'rgb(225, 234, 179)';
+// The primary action's color, `color/action` (V2: an ink fill with paper text).
+const ACTION = 'rgb(36, 33, 36)';
 
 async function seedGame(page, extra) {
   const state = {
@@ -36,10 +36,12 @@ const seedCard = (page, [, act, id, extra = {}]) => seedGame(page, { act, phase:
 
 const overflow = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
-// Visible elements that carry the primary style: the action color, or a primary that is disabled for now.
-const primaries = page => page.evaluate(action => [...document.querySelectorAll('body *')].filter(element => {
+// Visible controls that carry the primary style: a button filled with the action color, or a primary that is disabled for now.
+// The night surfaces (card backs, art tiles) share the ink but are not controls; a pressed answer tile is a selection, not an action.
+const primaries = page => page.evaluate(action => [...document.querySelectorAll('body button, body a')].filter(element => {
   if (!element.getClientRects().length) return false;
   const style = getComputedStyle(element);
+  if (element.matches('[aria-pressed="true"], [aria-checked="true"]')) return false;
   return style.visibility !== 'hidden' && (style.backgroundColor === action || element.matches('.primary'));
 }).map(element => element.textContent.trim()), ACTION);
 
@@ -134,7 +136,7 @@ test.describe('one primary action per screen', () => {
     }
     for (const card of CARDS) {
       await seedCard(page, card);
-      expect(await primaries(page), card[0]).toEqual(['סיימתי לדבר']);
+      expect(await primaries(page), card[0]).toEqual(['לקלף הבא']);
     }
   });
 
@@ -147,21 +149,22 @@ test.describe('one primary action per screen', () => {
   });
 });
 
-test('the map opens over the table at every size and closes again', async ({ page }) => {
+test('the menu opens over the table at every size and closes again', async ({ page }) => {
   await page.goto('/');
   await seedCard(page, CARDS[0]);
   const rail = page.locator('#game-rail');
   await expect(rail).toBeHidden();
-  const toggle = page.locator('#site-header button[data-action="rail"]');
+  const toggle = page.locator('#site-header button.header-menu[data-action="rail"]');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.tap();
   await expect(rail).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   const box = await rail.boundingBox();
   const width = page.viewportSize().width;
-  expect(box.width).toBeLessThanOrEqual(320);
-  // RTL: the start side is the right edge.
-  expect(Math.round(box.x + box.width)).toBe(width);
+  expect(Math.round(box.width)).toBeLessThanOrEqual(360);
+  expect(box.width).toBeLessThan(width);
+  // V2: the drawer slides in from the left edge.
+  await expect.poll(async () => Math.round((await rail.boundingBox()).x)).toBe(0);
   await page.keyboard.press('Escape');
   await expect(rail).toBeHidden();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -210,11 +213,10 @@ async function eachDialog(page, check) {
   const openers = [
     ['pause', () => tapAction(page, 'pause')],
     ['note', () => tapAction(page, 'note')],
-    ['language', async () => { await tapAction(page, 'rail'); await tapAction(page, 'language'); }],
-    ['notes', async () => { await tapAction(page, 'rail'); await tapAction(page, 'notes'); }],
     ['finish', async () => { await tapAction(page, 'rail'); await tapAction(page, 'finish-ask'); }],
     ['jump', async () => { await tapAction(page, 'rail'); await tapAction(page, 'jump-ask', '[data-index="2"]'); }],
     ['depth', async () => { await seedGame(page, { act: 3, phase: 'intro' }); await tapAction(page, 'depth-ask'); }],
+    // V2.2 (A1·5): the summary has no menu; its own quiet button asks for a new evening.
     ['reset', async () => { await seedSummary(page); await tapAction(page, 'reset-ask'); }],
   ];
   for (const [name, open] of openers) {
@@ -283,31 +285,31 @@ test.describe('phase 2 screens', () => {
     await tapAction(page, 'rail');
     const current = page.locator('#game-rail .chapter-item[aria-current="step"]');
     await expect(current).toHaveCount(1);
-    await expect(current).toContainText('המערכה הנוכחית');
+    await expect(current).toContainText('כאן עכשיו');
     await expect(page.locator('#game-rail .chapter-item[data-status="done"]')).toContainText('הסתיימה');
   });
 });
 
 test.describe('brief 1.1', () => {
-  test('at 1024×768 the action row is anchored: the same place on every card type', async ({ page }, info) => {
-    test.skip(info.project.name !== 'ipad-landscape', 'a short landscape rule');
+  test('the action row goes with the card: 16px under it on every card type, at the card start edge, on screen', async ({ page }, info) => {
+    // V2.1 (D2): the card and its action are one unit, so the row follows the card's height instead of a fixed line.
+    test.skip(info.project.name !== 'ipad-landscape', 'in portrait a tall card can scroll under the bottom sheet; the row then sticks to the stage edge');
     await page.goto('/');
-    const tops = [];
+    const height = page.viewportSize().height;
     for (const card of CARDS) {
       await seedCard(page, card);
-      const row = await page.locator('.stage-actions').boundingBox();
+      const box = await page.locator('.open-card').boundingBox();
       const primary = await page.locator('button[data-action="complete"]').boundingBox();
-      expect(Math.abs(row.y - 680), `${card[0]} row top`).toBeLessThanOrEqual(4);
-      expect(Math.abs(row.height - 88), `${card[0]} row height`).toBeLessThanOrEqual(2);
-      tops.push(primary.y);
+      expect(Math.round(primary.y - (box.y + box.height)), `${card[0]} gap`).toBe(16);
+      expect(Math.abs(primary.x + primary.width - (box.x + box.width)), `${card[0]} start edge`).toBeLessThanOrEqual(1);
+      expect(primary.y + primary.height, `${card[0]} primary`).toBeLessThanOrEqual(height);
     }
-    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
   });
 
-  test('answer tiles: an equal grid of 3 for words and guesses, 2 for images', async ({ page }) => {
+  test('answer tiles: an equal grid of 3 for words, 2 for images', async ({ page }) => {
     await page.goto('/');
     const columns = () => page.locator('.widget-options').evaluate(grid => getComputedStyle(grid).gridTemplateColumns.split(' ').length);
-    for (const [card, expected] of [[CARDS[2], 3], [CARDS[3], 3], [CARDS[4], 2]]) {
+    for (const [card, expected] of [[CARDS[3], 3], [CARDS[4], 2]]) {
       await seedCard(page, card);
       expect(await columns(), card[0]).toBe(expected);
       const tile = page.locator('.widget-options [data-action="pick"]').first();
@@ -316,21 +318,24 @@ test.describe('brief 1.1', () => {
       expect((await tile.boundingBox()).height, card[0]).toBeGreaterThanOrEqual(48);
       await tile.tap();
       await expect(tile, card[0]).toHaveAttribute('aria-pressed', 'true');
-      await expect(tile, card[0]).toHaveCSS('background-color', 'rgb(36, 33, 36)');
+      // V2.1: a selection is accent with an ink line, never the primary's ink fill.
+      await expect(tile, card[0]).toHaveCSS('background-color', 'rgb(225, 234, 179)');
       await expect(page.locator('.open-card #widget-feedback .widget-response p').first()).toBeVisible();
     }
   });
 
-  test('act symbols are 24px, other acts at 45%', async ({ page }) => {
+  test('the header step has five segments with the current act marked; act symbols live in the menu at 24px', async ({ page }) => {
     await page.goto('/');
     await seedCard(page, CARDS[4]);
-    const symbols = await page.locator('#site-header .act-symbol').evaluateAll(images => images.map(image => ({
-      size: image.clientWidth, current: image.classList.contains('is-current'), opacity: getComputedStyle(image).opacity })));
-    expect(symbols).toHaveLength(5);
-    for (const symbol of symbols) {
-      expect(symbol.size).toBe(24);
-      expect(symbol.opacity).toBe(symbol.current ? '1' : '0.45');
-    }
+    const segments = page.locator('#site-header .act-segment');
+    await expect(segments).toHaveCount(5);
+    await expect(page.locator('#site-header .act-segment[data-status="current"]')).toHaveCount(1);
+    expect(await page.locator('#site-header .act-segment').nth(1).getAttribute('data-status')).toBe('current');
+    await expect(page.locator('#site-header .act-label')).toHaveText('מערכה 2 מתוך 5 · שורשים');
+    await expect(page.locator('#site-header img.system-icon, #site-header .act-symbol')).toHaveCount(0);
+    await tapAction(page, 'rail');
+    const sizes = await page.locator('#game-rail .chapter-num img').evaluateAll(images => images.map(image => image.clientWidth));
+    expect(sizes).toEqual([24, 24, 24, 24, 24]);
     const meta = await page.locator('.card-top .system-icon').boundingBox();
     expect(meta.width).toBe(24);
   });
@@ -338,7 +343,7 @@ test.describe('brief 1.1', () => {
   test('the header images are not rebuilt when the turn changes', async ({ page }) => {
     await page.goto('/');
     await seedCard(page, CARDS[1]);
-    const symbol = await page.locator('#site-header .act-symbol.is-current').elementHandle();
+    const symbol = await page.locator('#site-header .brand-mark img').elementHandle();
     await tapAction(page, 'turn');
     expect(await symbol.evaluate(image => image.isConnected && image.complete && image.naturalWidth > 0)).toBe(true);
     await expect(page.locator('link[rel="preload"][as="image"][href*="assets/game/icons/"]')).toHaveCount(5);
@@ -359,7 +364,7 @@ test.describe('brief 1.1', () => {
     const submit = page.locator('#setup-form button[type=submit]');
     await expect(submit).toBeDisabled();
     expect(await submit.evaluate(element => [getComputedStyle(element).opacity, getComputedStyle(element).backgroundColor]))
-      .toEqual(['1', 'rgba(250, 242, 230, 0.12)']);
+      .toEqual(['1', 'rgba(36, 33, 36, 0.12)']);
   });
 
   test('the header shows the mark on the opening steps too', async ({ page }) => {

@@ -7,13 +7,21 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the launch screen shows the brand name and the art', async ({ page }) => {
-  // The design brief drops the stacked lockup: the name is a label line and the art carries the identity.
+  // V2: a small logo at the top corner, and a fan of three card backs on the night instead of the abstract art.
   await expect(page.locator('.launch-mark')).toHaveCount(0);
   await expect(page.locator('.launch-brand')).toBeVisible();
   await expect(page.locator('.launch-brand')).toHaveText('בין כוסות');
-  const art = page.locator('.lead-art .art-pair img').first();
-  await expect(art).toBeVisible();
-  expect(await art.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+  await expect(page.locator('.lead-art .art-pair')).toHaveCount(0);
+  // V2.1 (D5): two backs and, on top, one card face up.
+  await expect(page.locator('.lead-art .card-fan .fan-card')).toHaveCount(3);
+  await expect(page.locator('.lead-art .card-fan .fan-face')).toBeVisible();
+  const backs = page.locator('.lead-art .card-fan img.fan-card');
+  await expect(backs).toHaveCount(2);
+  for (const back of await backs.all()) {
+    await expect(back).toBeVisible();
+    await expect.poll(() => back.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    expect(await back.getAttribute('src')).toMatch(/assets\/texture\/card-back-[a-z]+\.svg$/);
+  }
   const box = await page.locator('.lead-art').boundingBox();
   expect(box.width).toBeGreaterThanOrEqual(240);
   expect(box.height).toBeGreaterThanOrEqual(180);
@@ -97,8 +105,9 @@ test('behind the open map everything is inert', async ({ page }) => {
   await onboard(page);
   await openCard(page);
   await tapAction(page, 'rail');
+  // The drawer and its scrim sit beside the game layout; the layout around the stage is what turns inert.
   const inert = () => page.evaluate(() => ({
-    stage: document.querySelector('.stage')?.inert,
+    stage: Boolean(document.querySelector('.stage')?.closest('[inert]')),
     pause: document.querySelector('#site-header [data-action="pause"]')?.inert ?? null,
     rail: document.querySelector('#game-rail')?.inert,
   }));
@@ -117,7 +126,7 @@ test('the copy fallback reuses one field', async ({ page }) => {
   await page.goto('/');
   await onboard(page);
   await openCard(page);
-  // "לסיים את הערב" lives in the map panel.
+  // "לסיים את הערב" lives in the menu.
   await tapAction(page, 'rail');
   await tapAction(page, 'finish-ask');
   await tapAction(page, 'finish');
