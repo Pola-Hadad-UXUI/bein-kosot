@@ -12,8 +12,11 @@ test('the launch screen shows the brand name and the art', async ({ page }) => {
   await expect(page.locator('.launch-brand')).toBeVisible();
   await expect(page.locator('.launch-brand')).toHaveText('בין כוסות');
   await expect(page.locator('.lead-art .art-pair')).toHaveCount(0);
-  const backs = page.locator('.lead-art .card-fan img');
-  await expect(backs).toHaveCount(3);
+  // V2.1 (D5): two backs and, on top, one card face up.
+  await expect(page.locator('.lead-art .card-fan .fan-card')).toHaveCount(3);
+  await expect(page.locator('.lead-art .card-fan .fan-face')).toBeVisible();
+  const backs = page.locator('.lead-art .card-fan img.fan-card');
+  await expect(backs).toHaveCount(2);
   for (const back of await backs.all()) {
     await expect(back).toBeVisible();
     await expect.poll(() => back.evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);

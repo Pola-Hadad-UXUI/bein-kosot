@@ -39,6 +39,14 @@
 
 .launch h1 { font: var(--type-display); font-size: clamp(40px, 4.6vw, 52px); line-height: 1.18; text-wrap: balance; }
 
+.launch .launch-meta {
+  margin-block-start: calc(-1 * var(--space-8));
+  color: var(--color-ink);
+  font: var(--type-label);
+  font-size: 16px;
+  letter-spacing: .01em;
+}
+
 .launch .launch-description {
   max-inline-size: 30ch;
   color: var(--color-ink-muted);
@@ -152,9 +160,43 @@
   transform-origin: 50% 110%;
 }
 
-.launch .fan-1 { transform: rotate(14deg) translateX(-18%); }
-.launch .fan-2 { transform: rotate(-2deg) translateY(-4%); z-index: 1; }
-.launch .fan-3 { transform: rotate(-18deg) translateX(18%); }
+.launch .fan-1 { transform: rotate(14deg) translateX(-22%); }
+.launch .fan-3 { transform: rotate(-14deg) translateX(22%); }
+
+/* The top card is face up: what a card in the game looks like. */
+.launch .fan-face {
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  overflow: hidden;
+  background: var(--color-card);
+  color: var(--color-ink);
+  transform: rotate(-2deg) translateY(-4%);
+}
+
+.launch .fan-face-head {
+  display: grid;
+  place-items: center;
+  block-size: 22%;
+  min-block-size: 56px;
+  background: var(--color-card-head);
+}
+
+.launch .fan-face-head img { inline-size: 40%; max-inline-size: 48px; block-size: auto; aspect-ratio: 1; }
+
+.launch .fan-face-meta {
+  padding: var(--space-12) var(--space-16) 0;
+  color: var(--color-ink-muted);
+  font: var(--type-label);
+}
+
+.launch .fan-question {
+  padding: var(--space-8) var(--space-16) var(--space-16);
+  font: var(--type-title);
+  font-size: clamp(17px, 1.7vw, 21px);
+  line-height: 1.35;
+  text-wrap: balance;
+}
 
 /* Portrait: the night with the fan on top, the copy under it, and the logo over the night at the top right. */
 @media (orientation: portrait) {

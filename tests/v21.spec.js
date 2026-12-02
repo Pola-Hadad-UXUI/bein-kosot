@@ -366,4 +366,23 @@ test.describe('D · the critic\'s improvements', () => {
       expect(Math.abs(primary.x + primary.width - (info.x + info.width))).toBeLessThanOrEqual(1);
     });
   });
+
+  test('D5 · the launch sells the game: a fan with a real question face up, the meta line, and ← on the primary', async ({ page }) => {
+    await expect(page.locator('.card-fan .fan-card')).toHaveCount(3);
+    const face = page.locator('.card-fan .fan-face');
+    await expect(face).toBeVisible();
+    // A real act 1 question from deck.js, in the neutral wording.
+    const question = await face.locator('.fan-question').textContent();
+    const fromDeck = await page.evaluate(() => window.GAME_DECK.chapters[0].cards.filter(card => card.kind === 'question').map(card => window.GAME_TEXT(card.q, 'x')));
+    expect(fromDeck).toContain(question);
+    const z = await page.locator('.card-fan .fan-card').evaluateAll(cards => cards.map(card => Number(getComputedStyle(card).zIndex) || 0));
+    expect(Math.max(...z)).toBe(z[1]);
+    await expect(page.locator('.launch-meta')).toHaveText('שניים · מסך אחד · כ־45 דקות');
+    await expect(page.locator('.launch-description')).toHaveText('משחק קלפים לשיחה זוגית.');
+    const order = await page.evaluate(() => ['#launch-title', '.launch-meta', '.launch-description'].map(selector => document.querySelector(selector).getBoundingClientRect().y));
+    expect(order[0]).toBeLessThan(order[1]);
+    expect(order[1]).toBeLessThan(order[2]);
+    await expect(page.locator('.launch-start')).toHaveText('להתחיל יחד');
+    expect(await page.locator('.launch-start').evaluate(element => getComputedStyle(element, '::after').webkitMaskImage)).toContain('svg');
+  });
 });

@@ -1279,6 +1279,14 @@ window.addEventListener('storage', event => {
   }
 });
 
+// The top card of the launch fan shows a real question from the first act, in the neutral wording.
+function launchQuestion() {
+  const questions = chapters[0].cards.filter(card => card.kind === 'question').map(card => window.GAME_TEXT(card.q, 'x'));
+  return questions.sort((a, b) => a.length - b.length)[0] || '';
+}
+const fanQuestion = launch.querySelector('.fan-question');
+if (fanQuestion) fanQuestion.textContent = launchQuestion();
+
 const entryUrl = new URL(window.location.href);
 const entryPlay = entryUrl.searchParams.get('play') === '1';
 if (entryPlay) {

@@ -105,7 +105,7 @@ test.describe('launch', () => {
     const art = await page.locator('.lead-art').boundingBox();
     expect(art.x).toBeLessThan(logo.x);
     expect(await page.locator('.lead-art').evaluate(element => getComputedStyle(element).backgroundColor)).toBe('rgb(36, 33, 36)');
-    await expect(page.locator('.lead-art .card-fan img')).toHaveCount(3);
+    await expect(page.locator('.lead-art .card-fan .fan-card')).toHaveCount(3);
     await expect(page.locator('img[src*="two-reds"]')).toHaveCount(0);
   });
 
