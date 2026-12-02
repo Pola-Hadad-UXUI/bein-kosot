@@ -305,6 +305,7 @@ function renderOnboard() {
       <div class="name-grid">${state.names.map((name, index) => `<label><span><span class="name-label" data-index="${index}">${nameFieldLabel(index)}</span> · <small>לא חובה</small></span>
         <input name="name-${index}" data-name-index="${index}" maxlength="36" dir="auto" autocomplete="off" placeholder="${index ? 'למשל נועה' : 'למשל רוני'}" value="${escape(name)}"></label>`).join('')}</div>
       ${addressChoices()}
+      <p class="example" id="address-example"><span class="example-label">כך זה יישמע:</span> <span id="address-example-text">${addressExample()}</span></p>
       <p class="privacy-note">השמות נשמרים רק בדפדפן הזה.</p>`;
   } else if (state.step === 2) {
     content = `
@@ -382,10 +383,10 @@ function drawerMarkup() {
         `<li>${button(contents, 'jump-ask', 'chapter-item chapter-link', `data-status="${status}" data-index="${index}"${here ? ' aria-current="step"' : ''}`)}</li>`;
     }).join('')}</ol></section>
     <section class="drawer-section" aria-labelledby="drawer-address"><h3 id="drawer-address" class="drawer-title">לשון הפנייה</h3>
-      ${addressChoices('menu')}<p class="example" id="address-example">${addressExample()}</p></section>
+      ${addressChoices('menu')}</section>
     <section class="drawer-section" aria-labelledby="drawer-notes"><h3 id="drawer-notes" class="drawer-title">התובנות שלנו</h3>
       ${state.notes.length ? `${notesMarkup()}<p class="privacy-note">התובנות נשמרות בדפדפן הזה.</p>` : '<p class="drawer-empty">תובנות שנשמרות מהקלף יופיעו כאן.</p>'}</section>
-    <section class="drawer-section" aria-labelledby="drawer-end"><h3 id="drawer-end" class="drawer-title">סיום הערב</h3>
+    <section class="drawer-section drawer-foot" aria-labelledby="drawer-end"><h3 id="drawer-end" class="drawer-title">סיום הערב</h3>
       <div class="drawer-links">${summary ? '' : button('לסיים את הערב', 'finish-ask', 'quiet-link rail-finish')}
       ${button('להתחיל ערב חדש', 'reset-ask', 'quiet-link')}</div></section>
   </aside><div class="rail-scrim" aria-hidden="true"></div>`;
@@ -704,6 +705,12 @@ function notesMarkup() {
 
 function openDialog(type, trigger) {
   dialogType = type;
+  // One layer at a time: the menu closes under a dialog or sheet, and floating notices go away.
+  if (railOpen || trigger?.closest?.('#game-rail')) {
+    setRail(false, false);
+    trigger = header.querySelector('.header-menu') || trigger;
+  }
+  clearNotice();
   returnFocus = trigger;
   if (type === 'note') noteDraft = '';
   if (type === 'depth') depthChoices = [false, false];
@@ -1144,6 +1151,9 @@ document.addEventListener('change', event => {
       show();
       app.querySelector(`#game-rail input[name="address"][value="${state.address}"]`)?.focus({ preventScroll: true });
       notify('לשון הפנייה עודכנה.');
+    } else {
+      const example = app.querySelector('#address-example-text');
+      if (example) example.textContent = addressExample();
     }
   }
   if (field.name === 'pace') state.pace = Number(field.value);

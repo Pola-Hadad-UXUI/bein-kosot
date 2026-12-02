@@ -27,6 +27,8 @@
   --color-card-head: #f0e2cf;
   --color-ink: #242124;
   --color-ink-muted: #6e6266;
+  /* Secondary text that must reach AA on the panel and on tracks over it. */
+  --color-ink-soft: #4a4347;
   --color-rule: rgb(36 33 36 / .12);
   /* Field and control edges need 3:1 against the ground (WCAG 1.4.11). */
   --color-rule-input: rgb(36 33 36 / .55);
@@ -364,8 +366,9 @@ fieldset { padding: 0; border: 0; min-inline-size: 0; }
 }
 .address-field legend { margin-block-end: var(--space-8); color: var(--color-ink-muted); font: var(--type-label); }
 .choice > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-12); }
+.example-label { color: var(--color-ink); font-weight: 500; }
 .example {
-  margin-block-start: var(--space-8);
+  margin-block-start: calc(-1 * var(--space-8));
   padding-inline-start: var(--space-12);
   border-inline-start: 2px solid var(--color-rule);
   color: var(--color-ink-muted);
@@ -478,26 +481,40 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   background: var(--color-wash);
 }
 .turn-segment {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-inline-size: 0;
   min-block-size: 48px;
   padding: var(--space-8);
-  border: 0;
+  border: 1.5px solid transparent;
   border-radius: 9px;
   background: transparent;
-  color: var(--color-ink-muted);
+  /* 7:1 on the toggle track; the active name differs by its frame, weight and mark, not by color alone. */
+  color: var(--color-ink-soft);
   font: var(--type-body);
   font-weight: 500;
   text-align: center;
   overflow-wrap: anywhere;
 }
 .turn-segment[aria-checked="true"] {
+  border-color: var(--color-ink);
   background: var(--color-accent);
   color: var(--color-ink);
   font-weight: 700;
-  box-shadow: 0 1px 2px rgb(36 33 36 / .14), inset 0 0 0 1px rgb(36 33 36 / .16);
+  box-shadow: 0 1px 2px rgb(36 33 36 / .14);
   cursor: default;
 }
+.turn-segment[aria-checked="true"]::before {
+  content: "";
+  flex: none;
+  inline-size: 12px;
+  block-size: 10px;
+  background: currentColor;
+  clip-path: polygon(0 53%, 15% 36%, 39% 62%, 85% 6%, 100% 23%, 40% 95%);
+}
+.turn-segment bdi { min-inline-size: 0; overflow-wrap: anywhere; }
 @media (hover: hover) { .turn-segment[data-action="turn"]:hover { color: var(--color-ink); background: rgb(255 253 248 / .7); } }
 .hint-panel { display: grid; gap: var(--space-8); }
 .hint-empty { color: var(--color-ink); font: var(--type-body); }
@@ -827,13 +844,15 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
   inline-size: min(360px, 100% - 48px);
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: max(var(--space-16), env(safe-area-inset-top)) var(--space-24) max(var(--space-32), env(safe-area-inset-bottom));
+  /* No block padding here: the head and the foot carry it, so they can stick to the edges while the middle scrolls. */
+  padding: 0 var(--space-24);
   border-start-start-radius: var(--radius-sheet);
   border-end-start-radius: var(--radius-sheet);
   background: var(--color-panel);
   box-shadow: 0 0 40px rgb(36 33 36 / .18);
 }
-.game-rail[data-open="true"] { display: block; }
+.game-rail[data-open="true"] { display: flex; flex-direction: column; }
+.game-rail > * { flex: none; }
 @media (prefers-reduced-motion: no-preference) {
   .game-rail[data-open="true"] { animation: drawer-in var(--motion-slide) ease-out; }
   .game-rail[data-open="true"] ~ .rail-scrim { animation: fade-in var(--motion-slide) ease-out; }
@@ -842,7 +861,30 @@ body[data-screen="onboard"] #app, body[data-screen="game"] #app, body[data-scree
 @keyframes fade-in { from { opacity: 0; } }
 .rail-scrim { display: none; position: fixed; z-index: 39; inset: 0; background: rgb(36 33 36 / .32); }
 .game-rail[data-open="true"] ~ .rail-scrim { display: block; }
-.drawer-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); margin-block-end: var(--space-8); }
+.drawer-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  margin-inline: calc(-1 * var(--space-24));
+  padding: max(var(--space-12), env(safe-area-inset-top)) var(--space-24) var(--space-12);
+  border-block-end: 1px solid var(--color-rule);
+  background: var(--color-panel);
+}
+.drawer-head + .drawer-section { border-block-start: 0; }
+.drawer-section.drawer-foot {
+  position: sticky;
+  margin-block-start: auto;
+  inset-block-end: 0;
+  z-index: 2;
+  margin-inline: calc(-1 * var(--space-24));
+  padding: var(--space-12) var(--space-24) max(var(--space-16), env(safe-area-inset-bottom));
+  background: var(--color-panel);
+  box-shadow: 0 -10px 16px -12px rgb(36 33 36 / .25);
+}
 .drawer-head h2 { font: var(--type-title); }
 .drawer-section { padding-block: var(--space-16); border-block-start: 1px solid var(--color-rule); }
 .drawer-title { margin-block-end: var(--space-8); color: var(--color-ink-muted); font: var(--type-label); }
