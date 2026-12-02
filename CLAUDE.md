@@ -1,5 +1,7 @@
 # בין כוסות · הנחיות לסוכנים
 
+**קודם כול: [docs/NEXT-SESSION.md](docs/NEXT-SESSION.md).** הוא מתאר את המצב הנוכחי, ואת מה שאסור בלי פולה. השולחן הבהיר בענף `v2-light` הוא האמת, ויש קישור אחד בלבד למשחק. הסוכנים בהפסקה.
+
 קראו את [docs/HANDOFF.md](docs/HANDOFF.md) לפני כל שינוי, ואת [docs/IPAD-PLAN.md](docs/IPAD-PLAN.md) ו־[docs/QA-PLAN.md](docs/QA-PLAN.md) לגבי העבודה הנוכחית. לשדרוג החזותי: [docs/DESIGN-BRIEF.md](docs/DESIGN-BRIEF.md) מחייב, ו־[docs/TEAM-PLAN.md](docs/TEAM-PLAN.md) מתאר מי עושה מה.
 
 ## ספר המותג הוא קובץ העבודה היחיד לעיצוב
